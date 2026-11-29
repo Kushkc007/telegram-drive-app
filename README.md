@@ -8,6 +8,11 @@
 
 Organize, transfer, preview, stream, sync, and share the files you keep in Saved Messages and Telegram channels—on Windows, macOS, Linux, Android, and Google TV.
 
+> **Unofficial personal build.** This is not the official Telegram Drive release. The original
+> project and all credit belong to [caamer20/Telegram-Drive](https://github.com/caamer20/Telegram-Drive);
+> official signed builds are published there. See [Credits](#credits).
+
+
 [![Latest release](https://img.shields.io/github/v/release/caamer20/Telegram-Drive?display_name=tag&sort=semver)](https://github.com/caamer20/Telegram-Drive/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-blue)](https://github.com/caamer20/Telegram-Drive/releases)
 [![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/caamer20/Telegram-Drive/total?style=flat)](https://github.com/caamer20/Telegram-Drive/releases)
@@ -427,3 +432,26 @@ Telegram Drive is not affiliated with Telegram FZ-LLC. Use the application respo
 ### TV field navigation
 
 With TV directional navigation, arrows edit a focused native field. After finishing an edit (or closing a native select picker), press Escape to return that field to directional navigation; the next arrow moves focus to another control. Enter resumes editing. A second Escape while already in navigation mode keeps the normal dialog-close behavior. Browser Escape is verified; physical Google TV Back event delivery and remote acceptance remain unrun.
+
+## Credits
+
+This repository is a personal build of **Telegram Drive**. The application, its design and most of
+its code were created by the original author:
+
+- Upstream project: <https://github.com/caamer20/Telegram-Drive>
+- Author: caamer20 — <https://www.cameronamer.com>
+
+Changes kept in this repository are a small set of desktop fixes plus a build workflow:
+
+- folder downloads work for folders, including nested folders, from the home dashboard, a folder's
+  right-click menu, folder selections and the current folder;
+- selections that contain folder tiles download the folder contents instead of queueing nothing;
+- failed download batches are reported instead of disappearing;
+- the home dashboard keeps four folder tiles per row, its folder menu gains Download Folder and
+  Move Folder, and the By file type tiles open Your library filtered to that type;
+- folder moves confirm the stored result and report a no-op or a failure;
+- `.github/workflows/macos-build.yml` builds unsigned macOS dmgs on GitHub runners.
+
+All credit for the original application belongs to the upstream author. The test builds attached to
+this repository's releases are unsigned and unofficial; use the upstream releases for the official
+signed application.
