@@ -1189,6 +1189,7 @@ pub async fn create_folder_inner(
         is_public: false,
         group_id: None,
         display_order: 0,
+        color: None,
     })
 }
 
@@ -1290,6 +1291,42 @@ pub(crate) async fn create_folder(
     Ok(folder)
 }
 
+/// Delete one folder channel, tolerating a channel that is already gone and a
+/// short flood wait. Long flood waits are returned so the caller can tell the
+/// user how long Telegram wants them to pause.
+async fn delete_folder_channel(
+    folder_id: i64,
+    client: &grammers_client::Client,
+    peer_cache: &Arc<tokio::sync::RwLock<HashMap<i64, Peer>>>,
+    already_gone_ok: bool,
+) -> Result<(), String> {
+    let mut retried_short_flood = false;
+    loop {
+        let error = match delete_folder_inner(folder_id, client, peer_cache).await {
+            Ok(_) => return Ok(()),
+            Err(error) => normalize_telegram_error(error),
+        };
+        if let Some(seconds) = crate::commands::utils::flood_wait_seconds(&error) {
+            if !retried_short_flood && seconds <= FOLDER_DELETE_FLOOD_RETRY_CAP_SECS {
+                log::info!(
+                    "Folder {} delete asked to wait {}s; pausing before one retry",
+                    folder_id,
+                    seconds
+                );
+                tokio::time::sleep(std::time::Duration::from_secs(seconds.max(1))).await;
+                retried_short_flood = true;
+                continue;
+            }
+            return Err(error);
+        }
+        if already_gone_ok && (error.contains("not found") || error.contains("CHANNEL_INVALID")) {
+            log::warn!("Folder {} was already gone remotely: {}", folder_id, error);
+            return Ok(());
+        }
+        return Err(error);
+    }
+}
+
 pub async fn delete_folder_inner(
     folder_id: i64,
     client: &grammers_client::Client,
@@ -1388,6 +1425,27 @@ pub async fn cmd_scan_directory_tree(path: String) -> Result<DirectoryNode, Stri
     walk(std::path::Path::new(&path), 0, &mut budget)
 }
 
+/// A parent folder is removed by deleting one Telegram channel per nested
+/// folder. Telegram rate-limits channel deletion, so successive requests are
+/// spaced out instead of fired as one burst.
+const FOLDER_DELETE_SPACING_MS: u64 = 1000;
+
+/// Telegram flood waits longer than this are reported to the user instead of
+/// being slept through, so a command never hangs for minutes.
+const FOLDER_DELETE_FLOOD_RETRY_CAP_SECS: u64 = 10;
+
+/// What a permanent folder purge managed to remove.
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurgeTrashedFoldersResult {
+    pub purged: Vec<i64>,
+    /// Set when Telegram asked for a longer pause than one command may wait.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flood_wait_seconds: Option<u64>,
+    /// True when a folder could not be removed for a reason other than a flood wait.
+    pub failed: bool,
+}
+
 /// Permanently delete folders that sit in the recycle bin: this removes the
 /// Telegram channel (and its nested folders) for real. Stops at the first
 /// Telegram rate limit so a burst cannot make things worse.
@@ -1398,21 +1456,24 @@ pub async fn cmd_purge_trashed_folders(
     owner_id: Option<String>,
     state: State<'_, TelegramState>,
     db_pool: State<'_, DbConnection>,
-) -> Result<Vec<i64>, String> {
-    let mut purged: Vec<i64> = Vec::new();
+) -> Result<PurgeTrashedFoldersResult, String> {
+    let mut result = PurgeTrashedFoldersResult::default();
     let mut failure: Option<String> = None;
     for folder_id in folder_ids {
         let account = file_mutation_account(&app, owner_id.as_deref())?;
         match delete_folder(folder_id, state.inner(), db_pool.inner().clone(), account).await {
-            Ok(_) => purged.push(folder_id),
+            Ok(_) => result.purged.push(folder_id),
             Err(error) => {
+                let error = normalize_telegram_error(error);
                 log::error!("Purging trashed folder {} failed: {}", folder_id, error);
-                failure = Some(normalize_telegram_error(error));
+                result.flood_wait_seconds = crate::commands::utils::flood_wait_seconds(&error);
+                result.failed = result.flood_wait_seconds.is_none();
+                failure = Some(error);
                 break;
             }
         }
     }
-    if !purged.is_empty() || failure.is_some() {
+    if !result.purged.is_empty() || failure.is_some() {
         crate::db::with_connection(db_pool.inner().clone(), move |conn| {
             conn.execute(
                 "DELETE FROM folder_trash WHERE folder_id NOT IN (SELECT channel_id FROM folder_metadata)",
@@ -1424,8 +1485,8 @@ pub async fn cmd_purge_trashed_folders(
     }
     notify_drive_changed(&app);
     match failure {
-        Some(error) if purged.is_empty() => Err(error),
-        _ => Ok(purged),
+        Some(error) if result.purged.is_empty() => Err(error),
+        _ => Ok(result),
     }
 }
 
@@ -1484,13 +1545,33 @@ pub(crate) async fn delete_folder(
         .await?
     };
 
+    // Nested folders are deleted one at a time with a pause between requests.
+    // Deleting a parent with many children in a burst is what triggers
+    // Telegram's FLOOD_WAIT, and a flood wait aborts the whole parent delete so
+    // a retry cannot make the limit worse.
+    let mut first_delete = true;
     for child in &descendants {
-        if let Err(error) = delete_folder_inner(*child, &client, &state.peer_cache).await {
+        if !first_delete {
+            tokio::time::sleep(std::time::Duration::from_millis(FOLDER_DELETE_SPACING_MS)).await;
+        }
+        first_delete = false;
+        if let Err(error) = delete_folder_channel(*child, &client, &state.peer_cache, true).await {
+            if crate::commands::utils::flood_wait_seconds(&error).is_some() {
+                log::warn!(
+                    "Stopping nested folder deletion at {} because of a Telegram rate limit: {}",
+                    child,
+                    error
+                );
+                return Err(error);
+            }
             log::warn!("Failed to delete nested folder {}: {}", child, error);
         }
     }
-    match delete_folder_inner(folder_id, &client, &state.peer_cache).await {
-        Ok(_) => {}
+    if !first_delete {
+        tokio::time::sleep(std::time::Duration::from_millis(FOLDER_DELETE_SPACING_MS)).await;
+    }
+    match delete_folder_channel(folder_id, &client, &state.peer_cache, true).await {
+        Ok(()) => {}
         // The channel is already gone remotely: drop the local rows so the
         // folder still disappears from the app instead of failing the delete.
         Err(error) if error.contains("not found") || error.contains("CHANNEL_INVALID") => {
@@ -5463,6 +5544,7 @@ pub async fn cmd_scan_folders(
                             is_public,
                             group_id: None,
                             display_order: 0,
+                            color: None,
                         });
                         return cached_peer;
                     }
@@ -5480,6 +5562,7 @@ pub async fn cmd_scan_folders(
                             username,
                             group_id: None,
                             display_order: 0,
+                            color: None,
                         });
                         return cached_peer;
                     }
@@ -5532,6 +5615,7 @@ pub async fn cmd_scan_folders(
                                 username,
                                 group_id: None,
                                 display_order: 0,
+                                color: None,
                             })
                         } else {
                             None
@@ -5823,6 +5907,7 @@ pub async fn cmd_toggle_folder_visibility(
                 is_public: make_public,
                 group_id: None,
                 display_order: 0,
+                color: None,
             },
         )?
     } else {
@@ -5955,6 +6040,7 @@ pub async fn cmd_toggle_folder_visibility(
                 is_public: true,
                 group_id: None,
                 display_order: 0,
+                color: None,
             }
         } else {
             // Make private: remove username
@@ -5975,6 +6061,7 @@ pub async fn cmd_toggle_folder_visibility(
                 is_public: false,
                 group_id: None,
                 display_order: 0,
+                color: None,
             }
         }
     };

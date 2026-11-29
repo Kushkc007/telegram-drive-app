@@ -19,7 +19,7 @@ export function useFileOperations(
     selectedIds: number[],
     setSelectedIds: (ids: number[]) => void,
     displayedFiles: TelegramFile[],
-    queueBulkDownload?: (files: TelegramFile[], folderId: number | null) => void,
+    queueBulkDownload?: (files: TelegramFile[], folderId: number | null) => void | Promise<void>,
     ownerId: string | null = null,
 ) {
     const queryClient = useQueryClient();
@@ -159,7 +159,9 @@ export function useFileOperations(
         const targetFiles = currentFiles.filter((f) => ids.includes(f.id));
         if (targetFiles.length === 0) return;
         if (queueBulkDownload) {
-            queueBulkDownload(targetFiles, activeFolderId);
+            // Report a failed batch instead of dropping it silently.
+            void Promise.resolve(queueBulkDownload(targetFiles, activeFolderId))
+                .catch(error => toast.error(userFacingError(error, t)));
             setSelectedIds([]);
             return;
         }

@@ -63,3 +63,6 @@ local.properties
 
 # Local test artifacts (screenshots, filler files)
 screenshots/live/
+
+# Local installers produced by desktop/Android release builds
+RELEASE-BUILDS/

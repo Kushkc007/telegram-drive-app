@@ -5,9 +5,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   HardDrive, Image as ImageIcon, Film, FileText, Trash2, Folder,
   File as FileIcon, FileQuestion, Music, ArrowUpDown, ArrowUp, ArrowDown, Share2,
-  Pencil, Info, Globe, Database, Layers, Palette, Check,
+  Pencil, Info, Globe, Database, Layers, Palette, Check, Clock3, Star, Pin, Package, Copy, ArrowRightLeft,
 } from 'lucide-react';
-import type { TelegramFolder, DriveStats, TrashStats, SharedFolderInfo } from '../../../types';
+import type { TelegramFolder, DriveStats, TrashStats, SharedFolderInfo, SmartView } from '../../../types';
+import type { FileSearchFilters } from '../../../services/fileSearch';
 import { formatBytes } from '../../../utils';
 import { PropertiesModal } from './PropertiesModal';
 
@@ -23,10 +24,15 @@ interface HomeDashboardProps {
   onStorageStatsClick: () => void;
   onRenameFolder: (folderId: number, currentName: string) => void;
   onDeleteFolder: (folderId: number, name: string) => void;
+  onDownloadFolder?: (folder: TelegramFolder) => void;
+  onMoveFolder?: (folder: TelegramFolder) => void;
+  /** Open the library filtered to one file type across the whole drive. */
+  onFileTypeClick?: (type: FileSearchFilters['type']) => void;
   onShareFolder?: (folderId: number) => void;
   onClose?: () => void;
   selectedIds?: number[];
   onToggleSelect?: (folderId: number) => void;
+  onSmartViewClick?: (view: SmartView) => void;
 }
 
 interface CategoryDef {
@@ -38,6 +44,8 @@ interface CategoryDef {
   grad: string;
   iconColor: string;
   dot: string;
+  /** Cross-drive search facet this tile stands for. */
+  type: FileSearchFilters['type'];
 }
 
 /**
@@ -47,7 +55,8 @@ interface CategoryDef {
  */
 export function HomeDashboard({
   folders, onFolderClick, onTrashClick, onStorageStatsClick,
-  onRenameFolder, onDeleteFolder, onShareFolder, onClose, selectedIds = [], onToggleSelect,
+  onRenameFolder, onDeleteFolder, onShareFolder, onClose, selectedIds = [], onToggleSelect, onSmartViewClick,
+  onDownloadFolder, onMoveFolder, onFileTypeClick,
 }: HomeDashboardProps) {
   const [sortField, setSortField] = useState<FolderSortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -99,11 +108,11 @@ export function HomeDashboard({
   const totalFiles = global?.total_files || 0;
 
   const categories: CategoryDef[] = useMemo(() => [
-    { key: 'images', label: 'Images', icon: ImageIcon, count: global?.image_count || 0, size: global?.image_size || 0, grad: 'from-violet-500/25 to-violet-500/5', iconColor: 'text-violet-300', dot: 'bg-violet-400' },
-    { key: 'videos', label: 'Videos', icon: Film, count: global?.video_count || 0, size: global?.video_size || 0, grad: 'from-rose-500/25 to-rose-500/5', iconColor: 'text-rose-300', dot: 'bg-rose-400' },
-    { key: 'audio', label: 'Audio', icon: Music, count: global?.music_count || 0, size: global?.music_size || 0, grad: 'from-amber-500/25 to-amber-500/5', iconColor: 'text-amber-300', dot: 'bg-amber-400' },
-    { key: 'docs', label: 'Documents', icon: FileText, count: global?.document_count || 0, size: global?.document_size || 0, grad: 'from-sky-500/25 to-sky-500/5', iconColor: 'text-sky-300', dot: 'bg-sky-400' },
-    { key: 'others', label: 'Others', icon: FileQuestion, count: (global?.app_count || 0) + (global?.exe_count || 0) + (global?.other_count || 0), size: (global?.app_size || 0) + (global?.exe_size || 0) + (global?.other_size || 0), grad: 'from-slate-500/25 to-slate-500/5', iconColor: 'text-slate-300', dot: 'bg-slate-400' },
+    { key: 'images', label: 'Images', icon: ImageIcon, type: 'image', count: global?.image_count || 0, size: global?.image_size || 0, grad: 'from-violet-500/25 to-violet-500/5', iconColor: 'text-violet-300', dot: 'bg-violet-400' },
+    { key: 'videos', label: 'Videos', icon: Film, type: 'video', count: global?.video_count || 0, size: global?.video_size || 0, grad: 'from-rose-500/25 to-rose-500/5', iconColor: 'text-rose-300', dot: 'bg-rose-400' },
+    { key: 'audio', label: 'Audio', icon: Music, type: 'audio', count: global?.music_count || 0, size: global?.music_size || 0, grad: 'from-amber-500/25 to-amber-500/5', iconColor: 'text-amber-300', dot: 'bg-amber-400' },
+    { key: 'docs', label: 'Documents', icon: FileText, type: 'document', count: global?.document_count || 0, size: global?.document_size || 0, grad: 'from-sky-500/25 to-sky-500/5', iconColor: 'text-sky-300', dot: 'bg-sky-400' },
+    { key: 'others', label: 'Others', icon: FileQuestion, type: 'other', count: (global?.app_count || 0) + (global?.exe_count || 0) + (global?.other_count || 0), size: (global?.app_size || 0) + (global?.exe_size || 0) + (global?.other_size || 0), grad: 'from-slate-500/25 to-slate-500/5', iconColor: 'text-slate-300', dot: 'bg-slate-400' },
   ], [global]);
 
   const sharedStats = useMemo(() => {
@@ -255,7 +264,7 @@ export function HomeDashboard({
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.04 }}
-                    onClick={onStorageStatsClick}
+                    onClick={() => { if (onFileTypeClick) onFileTypeClick(c.type); else onStorageStatsClick(); }}
                     className={`group relative overflow-hidden rounded-2xl border border-telegram-border bg-gradient-to-br ${c.grad} p-4 text-left transition hover:border-telegram-primary/30 hover:shadow-lg`}
                   >
                     <div className="flex items-center justify-between">
@@ -270,6 +279,38 @@ export function HomeDashboard({
                     <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
                       <div className={`${c.dot} h-full rounded-full transition-all`} style={{ width: `${pct}%` }} />
                     </div>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Smart views & Insights */}
+          <section>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-telegram-subtext">Quick Access & Insights</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+              {[
+                { view: 'recents' as SmartView, label: 'Recents', icon: Clock3, grad: 'from-blue-500/25 to-blue-500/5', color: 'text-blue-400', border: 'border-blue-500/30' },
+                { view: 'favorites' as SmartView, label: 'Favorites', icon: Star, grad: 'from-amber-500/25 to-amber-500/5', color: 'text-amber-400', border: 'border-amber-500/30' },
+                { view: 'pinned' as SmartView, label: 'Pinned', icon: Pin, grad: 'from-orange-500/25 to-orange-500/5', color: 'text-orange-400', border: 'border-orange-500/30' },
+                { view: 'offline' as SmartView, label: 'Offline', icon: Database, grad: 'from-teal-500/25 to-teal-500/5', color: 'text-teal-400', border: 'border-teal-500/30' },
+                { view: 'large' as SmartView, label: 'Large files', icon: Package, grad: 'from-rose-500/25 to-rose-500/5', color: 'text-rose-400', border: 'border-rose-500/30' },
+                { view: 'old' as SmartView, label: 'Old files', icon: Clock3, grad: 'from-purple-500/25 to-purple-500/5', color: 'text-purple-400', border: 'border-purple-500/30' },
+                { view: 'duplicates' as SmartView, label: 'Duplicates', icon: Copy, grad: 'from-emerald-500/25 to-emerald-500/5', color: 'text-emerald-400', border: 'border-emerald-500/30' },
+              ].map(item => {
+                const Icon = item.icon;
+                return (
+                  <motion.button
+                    key={item.view}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    onClick={() => onSmartViewClick?.(item.view)}
+                    className={`group relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border ${item.border} bg-gradient-to-br ${item.grad} p-3.5 text-center transition hover:scale-[1.02] hover:shadow-lg`}
+                  >
+                    <div className={`rounded-xl bg-white/5 p-2 ${item.color} ring-1 ring-white/10 transition-transform group-hover:scale-110`}>
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <span className="text-xs font-semibold text-telegram-text">{item.label}</span>
                   </motion.button>
                 );
               })}
@@ -318,7 +359,7 @@ export function HomeDashboard({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
               <motion.button
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -359,7 +400,7 @@ export function HomeDashboard({
                         aria-label={isSelected ? 'Deselect folder' : 'Select folder'}
                         aria-pressed={isSelected}
                         onClick={e => { e.stopPropagation(); onToggleSelect(folder.id); }}
-                        className={`absolute end-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-md border transition ${isSelected ? 'border-telegram-primary bg-telegram-primary text-white opacity-100' : 'border-white/30 bg-black/30 text-transparent opacity-0 group-hover:opacity-100'}`}
+                        className={`absolute end-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-md border transition ${isSelected ? 'border-telegram-primary bg-telegram-primary text-white opacity-100 shadow-sm' : 'border-white/40 bg-black/40 text-transparent opacity-70 hover:opacity-100 hover:border-telegram-primary group-hover:opacity-100 focus-visible:opacity-100'}`}
                       >
                         <Check className="h-3.5 w-3.5" />
                       </button>
@@ -414,6 +455,12 @@ export function HomeDashboard({
             >
               <button onClick={() => { onRenameFolder(folderMenu.folder.id, folderMenu.folder.name); setFolderMenu(null); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-telegram-text hover:bg-telegram-hover">
                 <Pencil className="h-3.5 w-3.5" /> Rename Folder
+              </button>
+              <button onClick={() => { onDownloadFolder?.(folderMenu.folder); setFolderMenu(null); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-telegram-text hover:bg-telegram-hover">
+                <HardDrive className="h-3.5 w-3.5 text-emerald-400" /> Download Folder
+              </button>
+              <button onClick={() => { onMoveFolder?.(folderMenu.folder); setFolderMenu(null); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-telegram-text hover:bg-telegram-hover">
+                <ArrowRightLeft className="h-3.5 w-3.5 text-sky-400" /> Move Folder
               </button>
               <button onClick={() => setShowColorPicker(v => !v)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-telegram-text hover:bg-telegram-hover">
                 <span className="flex items-center gap-2"><Palette className="h-3.5 w-3.5 text-fuchsia-400" /> Change Color</span>

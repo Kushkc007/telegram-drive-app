@@ -170,6 +170,7 @@ export function Sidebar({
     };
 
     const filteredFolders = folders.filter(folder => {
+        if (folder.parent_id) return false;
         if (settings.hideGroups || activeGroupId === 'all') return true;
         if (activeGroupId === null) return folder.group_id === null || folder.group_id === undefined;
         return folder.group_id === activeGroupId;
@@ -197,7 +198,8 @@ export function Sidebar({
                 </button>
             </div>
 
-                {settings.sidebarCollapsed ? (<div className="desktop-chrome-row"><button type="button" onClick={() => updateSetting('sidebarCollapsed', false)} className="quiet-control flex h-7 w-7 items-center justify-center text-app-text-secondary hover:text-app-text" title="Groups"><Layers className="h-4 w-4" /></button></div>) : (
+                {!homeActive && (
+                    settings.sidebarCollapsed ? (<div className="desktop-chrome-row"><button type="button" onClick={() => updateSetting('sidebarCollapsed', false)} className="quiet-control flex h-7 w-7 items-center justify-center text-app-text-secondary hover:text-app-text" title="Groups"><Layers className="h-4 w-4" /></button></div>) : (
                     <div className="flex shrink-0 flex-col">
                         <div className="desktop-chrome-row justify-between">
                             <span className="text-ui font-medium text-app-text-tertiary">
@@ -347,7 +349,7 @@ export function Sidebar({
                             </div>
                         )}
                     </div>
-                )}
+                ))}
 
                 {/* Scrollable folder list */}
                 <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 py-2">
@@ -371,80 +373,82 @@ export function Sidebar({
                         <ShieldCheck className="h-4 w-4 shrink-0" />
                         {!settings.sidebarCollapsed && <span>Vault</span>}
                     </button>
-                    <div className="my-1 h-px bg-app-border-subtle" />
-                    {([
-                        ['recents', Clock3, t('common.recents')],
-                        ['favorites', Star, t('common.favorites')],
-                        ['pinned', Pin, t('common.pinned')],
-                        ['offline', Database, t('common.offline_files')],
-                    ] as const).map(([view, Icon, label]) => (
-                        <button
-                            key={view}
-                            type="button"
-                            onClick={() => onSmartViewChange?.(view)}
-                            title={label}
-                            aria-current={activeSmartView === view ? 'page' : undefined}
-                            className={`quiet-control flex h-8 w-full items-center ${settings.sidebarCollapsed ? 'justify-center' : 'gap-2 px-2.5'} text-ui font-medium ${activeSmartView === view ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:text-app-text'}`}
-                        >
-                            <Icon className="h-4 w-4 shrink-0" />
-                            {!settings.sidebarCollapsed && <span>{label}</span>}
-                        </button>
-                    ))}
-                    {!settings.sidebarCollapsed && <p className="px-2.5 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-app-text-tertiary">{t('common.storage_insights')}</p>}
-                    {([
-                        ['large', FileWarning, t('common.large_files')],
-                        ['old', CalendarClock, t('common.old_files')],
-                        ['duplicates', Copy, t('common.duplicates')],
-                    ] as const).map(([view, Icon, label]) => (
-                        <button
-                            key={view}
-                            type="button"
-                            onClick={() => onSmartViewChange?.(view)}
-                            title={label}
-                            aria-current={activeSmartView === view ? 'page' : undefined}
-                            className={`quiet-control flex h-8 w-full items-center ${settings.sidebarCollapsed ? 'justify-center' : 'gap-2 px-2.5'} text-ui font-medium ${activeSmartView === view ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:text-app-text'}`}
-                        >
-                            <Icon className="h-4 w-4 shrink-0" />
-                            {!settings.sidebarCollapsed && <span>{label}</span>}
-                        </button>
-                    ))}
-                    {!settings.sidebarCollapsed && <div className="my-2 h-px bg-app-border-subtle" />}
-                    {!homeActive && (<>
-                    <SidebarItem
-                        icon={HardDrive}
-                        label={t('common.saved_messages')}
-                        active={activeFolderId === null && !activeSmartView}
-                        onClick={() => { onSmartViewChange?.(null); setActiveFolderId(null); }}
-                        folderId={null}
-                        collapsed={settings.sidebarCollapsed}
-                    />
-                    <SortableContext
-                        items={filteredFolders.map(folder => `folder-${folder.id}`)}
-                        strategy={verticalListSortingStrategy}
-                    >
-                        {filteredFolders.map(folder => (
+                    {!homeActive && (
+                        <>
+                            <div className="my-1 h-px bg-app-border-subtle" />
+                            {([
+                                ['recents', Clock3, t('common.recents')],
+                                ['favorites', Star, t('common.favorites')],
+                                ['pinned', Pin, t('common.pinned')],
+                                ['offline', Database, t('common.offline_files')],
+                            ] as const).map(([view, Icon, label]) => (
+                                <button
+                                    key={view}
+                                    type="button"
+                                    onClick={() => onSmartViewChange?.(view)}
+                                    title={label}
+                                    aria-current={activeSmartView === view ? 'page' : undefined}
+                                    className={`quiet-control flex h-8 w-full items-center ${settings.sidebarCollapsed ? 'justify-center' : 'gap-2 px-2.5'} text-ui font-medium ${activeSmartView === view ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:text-app-text'}`}
+                                >
+                                    <Icon className="h-4 w-4 shrink-0" />
+                                    {!settings.sidebarCollapsed && <span>{label}</span>}
+                                </button>
+                            ))}
+                            {!settings.sidebarCollapsed && <p className="px-2.5 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-app-text-tertiary">{t('common.storage_insights')}</p>}
+                            {([
+                                ['large', FileWarning, t('common.large_files')],
+                                ['old', CalendarClock, t('common.old_files')],
+                                ['duplicates', Copy, t('common.duplicates')],
+                            ] as const).map(([view, Icon, label]) => (
+                                <button
+                                    key={view}
+                                    type="button"
+                                    onClick={() => onSmartViewChange?.(view)}
+                                    title={label}
+                                    aria-current={activeSmartView === view ? 'page' : undefined}
+                                    className={`quiet-control flex h-8 w-full items-center ${settings.sidebarCollapsed ? 'justify-center' : 'gap-2 px-2.5'} text-ui font-medium ${activeSmartView === view ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:text-app-text'}`}
+                                >
+                                    <Icon className="h-4 w-4 shrink-0" />
+                                    {!settings.sidebarCollapsed && <span>{label}</span>}
+                                </button>
+                            ))}
+                            {!settings.sidebarCollapsed && <div className="my-2 h-px bg-app-border-subtle" />}
                             <SidebarItem
-                                key={folder.id}
-                                icon={Folder}
-                                label={folder.name}
-                                active={activeFolderId === folder.id && !activeSmartView}
-                                onClick={() => { onSmartViewChange?.(null); setActiveFolderId(folder.id); }}
-                                onDelete={() => onDelete(folder.id, folder.name)}
-                                onRename={() => onRename(folder.id, folder.name)}
-                                onToggleVisibility={() => onToggleVisibility(folder.id, folder.name, !!(folder.is_public || folder.username))}
-                                onExportInvite={() => onExportInvite(folder.id, folder.name)}
-                                folderId={folder.id}
-                                isPublic={!!(folder.is_public || folder.username)}
+                                icon={HardDrive}
+                                label={t('common.saved_messages')}
+                                active={!homeActive && activeFolderId === null && !activeSmartView}
+                                onClick={() => { onSmartViewChange?.(null); setActiveFolderId(null); }}
+                                folderId={null}
                                 collapsed={settings.sidebarCollapsed}
-                                groups={groups}
-                                onAssignFolderToGroup={onAssignFolderToGroup}
                             />
-                        ))}
-                    </SortableContext>
-                    </>)}
+                            <SortableContext
+                                items={filteredFolders.map(folder => `folder-${folder.id}`)}
+                                strategy={verticalListSortingStrategy}
+                            >
+                                {filteredFolders.map(folder => (
+                                    <SidebarItem
+                                        key={folder.id}
+                                        icon={Folder}
+                                        label={folder.name}
+                                        active={activeFolderId === folder.id && !activeSmartView}
+                                        onClick={() => { onSmartViewChange?.(null); setActiveFolderId(folder.id); }}
+                                        onDelete={() => onDelete(folder.id, folder.name)}
+                                        onRename={() => onRename(folder.id, folder.name)}
+                                        onToggleVisibility={() => onToggleVisibility(folder.id, folder.name, !!(folder.is_public || folder.username))}
+                                        onExportInvite={() => onExportInvite(folder.id, folder.name)}
+                                        folderId={folder.id}
+                                        isPublic={!!(folder.is_public || folder.username)}
+                                        collapsed={settings.sidebarCollapsed}
+                                        groups={groups}
+                                        onAssignFolderToGroup={onAssignFolderToGroup}
+                                    />
+                                ))}
+                            </SortableContext>
+                        </>
+                    )}
                 </nav>
-            {/* Sticky Create Folder section — always visible above the footer */}
-            {!settings.sidebarCollapsed && (
+            {/* Sticky Create Folder section — only when in folders/away from home */}
+            {!homeActive && !settings.sidebarCollapsed && (
                 <div className="shrink-0 overflow-y-auto border-t border-app-border-subtle px-2 py-2" style={{ maxHeight: '40%' }}>
                     <Suspense fallback={<div className="min-h-11" aria-hidden="true" />}>
                         <ExistingChannelHelp />

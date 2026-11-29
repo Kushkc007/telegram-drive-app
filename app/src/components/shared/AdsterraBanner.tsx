@@ -22,6 +22,9 @@ const LEGACY_DISMISSED_KEY = 'adBannerDismissed';
 
 /** Clickable sponsor banner for Android. The offer always opens in an external browser. */
 export default function AdsterraBanner({ visible, onSupport, onManualDismiss }: AdsterraBannerProps) {
+    // Local build: sponsor placements are disabled.
+    const adsDisabled: boolean = true;
+    if (adsDisabled) return null;
   useTranslation();
   const { isAndroid, isTelevision } = usePlatform();
   const { status: supporterStatus } = useSupporter();

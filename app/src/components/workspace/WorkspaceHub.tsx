@@ -19,15 +19,15 @@ const StoragePanel = lazy(() => import('./StoragePanel').then(module => ({ defau
 const ActivityPanel = lazy(() => import('./ActivityPanel').then(module => ({ default: module.ActivityPanel })));
 const control = 'min-h-11 rounded-xl border border-telegram-border bg-telegram-surface px-3 text-sm';
 
-export interface WorkspaceHubProps { folders: TelegramFolder[]; initialKeys?: string[]; onClose: () => void; onOpen: (file: TelegramFile, orderedFiles?: TelegramFile[], localPath?: string) => void; onFolder: (id: number | null) => void }
+export interface WorkspaceHubProps { folders: TelegramFolder[]; initialKeys?: string[]; initialType?: FileSearchFilters['type']; onClose: () => void; onOpen: (file: TelegramFile, orderedFiles?: TelegramFile[], localPath?: string) => void; onFolder: (id: number | null) => void }
 
-export function WorkspaceHub({ folders, initialKeys = [], onClose, onOpen, onFolder }: WorkspaceHubProps) {
+export function WorkspaceHub({ folders, initialKeys = [], initialType = 'all', onClose, onOpen, onFolder }: WorkspaceHubProps) {
     const { t } = useTranslation();
     const workspace = useWorkspace();
     const [tab, setTab] = useState<'library' | 'timeline' | 'watch' | 'offline' | 'cleanup' | 'activity' | 'storage'>('library');
     const [collection, setCollection] = useState<string | null>(null);
     const [query, setQuery] = useState('');
-    const [filters, setFilters] = useState<FileSearchFilters>({ ...DEFAULT_SEARCH_FILTERS, scope: 'all' });
+    const [filters, setFilters] = useState<FileSearchFilters>({ ...DEFAULT_SEARCH_FILTERS, scope: 'all', type: initialType });
     const [folder, setFolder] = useState<number | null | 'all'>('all');
     const [tagFilters, setTagFilters] = useState<string[]>([]);
     const [favoritesOnly, setFavoritesOnly] = useState(false);

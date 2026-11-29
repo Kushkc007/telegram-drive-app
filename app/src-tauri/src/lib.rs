@@ -942,6 +942,12 @@ pub(crate) fn application_context() -> tauri::Context<tauri::Wry> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // On Android both `ring` and `aws-lc-rs` end up compiled into rustls, so the
+    // provider cannot be selected implicitly and every HTTPS client would panic
+    // with "No rustls crypto provider is configured". Installing one explicitly
+    // is idempotent and safe on every platform.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+
     let mut context = application_context();
     if let Err(error) = startup_smoke::configure(&mut context) {
         eprintln!("Packaged startup smoke refused: {error}");

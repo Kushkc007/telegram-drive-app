@@ -794,73 +794,22 @@ export function useFileUpload(
                 directoryTree = null;
             }
         }
-        traceUpload(`folder pick "${folderName}": scan=${directoryTree ? `ok(files=${directoryTree.files.length}, dirs=${directoryTree.dirs.length})` : 'failed'}, zipSetting=${settings.zipFolders}`);
-        const flatFolder = !directoryTree || directoryTree.dirs.length === 0;
+        traceUpload(`folder pick "${folderName}": scan=${directoryTree ? `ok(files=${directoryTree.files.length}, dirs=${directoryTree.dirs.length})` : 'failed'}`);
 
-        if (settings.zipFolders && flatFolder) {
-            toast.info(`Zipping "${folderName}"...`);
-            try {
-                const zipPath = await invoke<string>('cmd_zip_folder', { folderPath });
-                if (!isCurrent()) {
-                    await invoke('cmd_delete_temp_zip', { path: zipPath }).catch(() => undefined);
-                    return;
-                }
-                const protection = await chooseAndStageProtection(1);
-                if (!protection) {
-                    await invoke('cmd_delete_temp_zip', { path: zipPath }).catch(() => {});
-                    return;
-                }
-                let uploadPath = zipPath;
-                let androidStaged = false;
-                if (isAndroidPlatform) {
-                    try {
-                        uploadPath = await invoke<string>('cmd_stage_android_upload', { path: zipPath });
-                        androidStaged = true;
-                    } catch (error) {
-                        await invoke('cmd_delete_temp_zip', { path: zipPath }).catch(() => undefined);
-                        throw error;
-                    }
-                    await invoke('cmd_delete_temp_zip', { path: zipPath }).catch(() => undefined);
-                }
-                const item: QueueItem = {
-                    id: crypto.randomUUID(),
-                    ownerId: actionOwnerId,
-                    path: uploadPath,
-                    folderId: destinationFolderId,
-                    status: 'pending',
-                    tempZipPath: androidStaged ? undefined : zipPath,
-                    androidStaged: androidStaged || undefined,
-                    protection: protection[0],
-                };
-                if (!isCurrent()) {
-                    await cleanupResumableSource(item);
-                    return;
-                }
-                await enqueueUploadItems([item]);
-                toast.success(`Queued "${folderName}.zip" for upload`);
-            } catch (e) {
-                if (!isCurrent()) return;
-                console.error('[Upload] Zip error:', e);
-                toast.error(userFacingError(e, t));
-            }
-        } else if (isAndroidPlatform) {
-            toast.info(`Folder upload without zipping is not supported. Enable "Zip folders before upload" in Settings.`);
-        } else {
-            if (!actionOwnerId) return;
-            const uploadOwnerId = actionOwnerId;
-            try {
-                const tree = directoryTree ?? await invoke<DirectoryNode>('cmd_scan_directory_tree', { path: folderPath });
-                requireCurrent();
-                toast.info(`Uploading "${folderName}" with its folders...`);
-                traceUpload(`structure upload start for "${tree.name}" into ${destinationFolderId ?? 'home'}`);
-                const result = await uploadDirectoryTree(tree, destinationFolderId, uploadOwnerId);
-                traceUpload(`structure upload done: folders=${result.folders} files=${result.files}`);
-                if (!isCurrent()) return;
-                toast.success(`Queued ${result.files} file(s) in ${result.folders} folder(s) from "${folderName}".`);
-            } catch (error) {
-                if (!isCurrent()) return;
-                toast.error(userFacingError(error, t));
-            }
+        if (!actionOwnerId) return;
+        const uploadOwnerId = actionOwnerId;
+        try {
+            const tree = directoryTree ?? await invoke<DirectoryNode>('cmd_scan_directory_tree', { path: folderPath });
+            requireCurrent();
+            toast.info(`Uploading "${folderName}" with its folders...`);
+            traceUpload(`structure upload start for "${tree.name}" into ${destinationFolderId ?? 'home'}`);
+            const result = await uploadDirectoryTree(tree, destinationFolderId, uploadOwnerId);
+            traceUpload(`structure upload done: folders=${result.folders} files=${result.files}`);
+            if (!isCurrent()) return;
+            toast.success(`Queued ${result.files} file(s) in ${result.folders} folder(s) from "${folderName}".`);
+        } catch (error) {
+            if (!isCurrent()) return;
+            toast.error(userFacingError(error, t));
         }
     };
 

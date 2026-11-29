@@ -418,7 +418,7 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
     })();
 
     return (
-        <div className="auth-gradient relative flex h-full w-full items-center justify-center overflow-y-auto p-4 pt-[calc(1rem+env(safe-area-inset-top,24px))] text-app-text sm:p-6">
+        <div className="auth-gradient auth-shell relative flex h-full w-full items-center justify-center overflow-y-auto p-4 pt-[calc(1rem+env(safe-area-inset-top,24px))] text-app-text sm:p-6">
             <AuthThemeToggle />
 
             <motion.div
@@ -540,7 +540,7 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
                     </motion.div>
                 )}
 
-                <div className="mt-6 border-t border-app-border-subtle pt-3 text-center">
+                <div className={`${isMobile ? 'hidden' : ''} mt-6 border-t border-app-border-subtle pt-3 text-center`}>
                     <button
                         onClick={() => setShowDonate(true)}
                         className="quiet-control auth-secondary-action mx-auto px-2"

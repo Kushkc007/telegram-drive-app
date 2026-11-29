@@ -126,6 +126,7 @@ body,
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   background: var(--color-telegram-bg);
   color: var(--color-telegram-text);
 }
@@ -1192,5 +1193,349 @@ select:is(.app-select, .settings-select):focus-visible {
   .tv-shell a[href]:focus-visible,
   .tv-shell [role="button"]:focus-visible {
     transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- mobile auth
+   The desktop auth card reads as a centred dialog: dead space at the top, a
+   floating panel, and 11-13px controls that are hard to hit on a phone. On
+   small screens the same markup becomes a full-bleed sheet with 16px text and
+   52px controls that stay above the keyboard. */
+@media (max-width: 640px) {
+  .auth-shell {
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1.25rem
+      calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .auth-glass {
+    max-width: 100%;
+    margin-block: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .auth-label {
+    margin-bottom: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  .auth-input {
+    height: 3.25rem;
+    padding-inline: 2.75rem 0.875rem;
+    border-radius: 1rem;
+    font-size: 1rem;
+    line-height: 1.25rem;
+  }
+
+  .auth-input-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .auth-primary-action {
+    min-height: 3.25rem;
+    border-radius: 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .auth-secondary-action {
+    min-height: 2.75rem;
+    border-radius: 0.875rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Keep the web layer clear of the status bar on phones even when a device
+   forces edge-to-edge. */
+@media (max-width: 640px) {
+  body {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Phones: translucent panels and heavy blur repaint on every frame in the
+   Android WebView and read as flicker, so flat surfaces are used instead. */
+@media (max-width: 700px) {
+  .auth-glass,
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Phones: the Home dashboard tiles are too wide for a 360px viewport, so the
+   same cards become single-column rows, and the chrome row wraps instead of
+   letting the search field sit on top of the breadcrumb. */
+@media (max-width: 700px) {
+  [data-home-dashboard] .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  [data-home-dashboard] .grid > * {
+    min-width: 0;
+  }
+
+  .desktop-chrome-row {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .desktop-chrome-row > :nth-child(1),
+  .desktop-chrome-row > :nth-child(2) {
+    flex: 1 1 100%;
+    order: 0;
+  }
+}
+
+/* Phones: the desktop chrome row keeps the breadcrumb, the search field and the
+   action cluster on one line, so every label collides. They get one row each. */
+@media (max-width: 700px) {
+  .desktop-chrome-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .desktop-chrome-row > * {
+    min-width: 0;
+  }
+
+  .desktop-chrome-row > :nth-child(1) {
+    flex: 1 1 100%;
+    order: 0;
+  }
+
+  .desktop-chrome-row > :nth-child(2) {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .desktop-chrome-row > :nth-child(3) {
+    flex: 1 1 100%;
+    order: 2;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0.5rem;
+  }
+
+  /* Any other toolbar in the app wraps instead of overlapping. */
+  .quiet-toolbar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+}
+
+/* Phones (final layout for the top panel): title on the left, actions on the
+   right, search on its own row. Nothing shrinks below a finger-sized target. */
+@media (max-width: 700px) {
+  .desktop-chrome-row {
+    align-items: center;
+    gap: 0.5rem 0.375rem;
+  }
+
+  .desktop-chrome-row > :nth-child(1) {
+    flex: 1 1 auto;
+    min-width: 0;
+    order: 0;
+  }
+
+  .desktop-chrome-row > :nth-child(3) {
+    flex: 0 0 auto;
+    order: 1;
+    margin-inline-start: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  .desktop-chrome-row > :nth-child(2) {
+    flex: 1 1 100%;
+    order: 2;
+  }
+
+  .desktop-chrome-row button,
+  .desktop-chrome-row [role="button"] {
+    flex-shrink: 0;
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+
+  .desktop-chrome-row .toolbar-upload-action {
+    padding-inline: 0.75rem;
+  }
+
+  /* File and folder rows keep one line of text plus metadata on phones. */
+  .desktop-chrome-row + * [role="row"],
+  .desktop-chrome-row + * li {
+    min-width: 0;
+  }
+}
+
+/* Phones: the Home search box is centred over the chrome row with absolute
+   positioning, so it sat on top of the title and the action icons. It becomes a
+   normal block that takes its own full-width row instead. */
+@media (max-width: 700px) {
+  .desktop-chrome-row {
+    flex-wrap: wrap;
+  }
+
+  .home-search-slot {
+    position: static !important;
+    order: 3;
+    flex: 1 1 100%;
+    width: 100% !important;
+    transform: none !important;
+    margin-top: 0.25rem;
+  }
+}
+
+/* Phones: settings opens as a full-height sheet and its navigation becomes a
+   horizontal strip of chips, so the content pane keeps the full width. */
+@media (max-width: 700px) {
+  .settings-modal {
+    width: calc(100vw - 0.75rem) !important;
+    height: calc(100dvh - 0.75rem) !important;
+    max-height: calc(100dvh - 0.75rem) !important;
+  }
+
+  .settings-navigation {
+    max-height: none;
+    padding: 0.5rem 0.625rem;
+    border-inline-end: 0;
+  }
+
+  .settings-navigation > nav {
+    display: flex;
+    gap: 0.375rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.125rem;
+  }
+
+  .settings-navigation > nav > div {
+    display: contents;
+  }
+
+  .settings-navigation > nav > div > div:first-child {
+    display: none;
+  }
+
+  .settings-navigation > nav > div.relative {
+    display: none;
+  }
+
+  .settings-navigation button {
+    width: auto;
+    white-space: nowrap;
+    min-height: 2.25rem;
+    padding-inline: 0.75rem;
+  }
+
+  .home-search-slot {
+    margin-block: 0.25rem 0.125rem;
+  }
+
+  .home-search-slot input {
+    height: 2.5rem;
+  }
+}
+
+/* Phones: Settings is a page, not a floating dialog - no dimming, no inset card,
+   no duplicate chip strip, and enough bottom padding so the footer stops
+   covering the last switch. */
+@media (max-width: 700px) {
+  div[class*="z-[100]"] {
+    background: transparent !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+
+  div[class*="z-[100]"] .settings-modal {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  div[class*="z-[100]"] .settings-navigation {
+    display: none !important;
+  }
+
+  div[class*="z-[100]"] .settings-modal [class*="overflow-y-auto"] {
+    padding-bottom: 5rem;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Keep the last settings row clear of the pinned footer. */
+  div[class*="z-[100]"] .settings-modal > div:last-child {
+    padding-bottom: 4.5rem;
+  }
+}
+
+/* Phones: any surviving CSS transition or keyframe animation repaints the whole
+   WebView surface on slow GPUs and reads as constant flicker. Decoration is
+   disabled; functional spinners keep a single cheap rotation. */
+@media (max-width: 700px) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+
+  * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    will-change: auto !important;
+  }
+
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Phones: the Android WebView compositor runs out of tile memory on this UI and
+   stops drawing parts of the page (seen as flicker and blank areas). Every
+   effect that forces an extra composited layer is removed, and no element may
+   paint outside its own box. */
+@media (max-width: 700px) {
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    will-change: auto !important;
+  }
+
+  html,
+  body,
+  #root {
+    background-attachment: scroll !important;
+    overflow-x: hidden;
   }
 }

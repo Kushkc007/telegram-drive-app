@@ -701,6 +701,7 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
         <AnimatePresence initial={false}>
             {isOpen && (
                 <MotionPane overlay
+                    data-settings-overlay=""
                     className="fixed inset-0 z-[100] flex items-center justify-center bg-app-overlay p-3 sm:p-6 backdrop-blur-sm"
                     onClick={onClose}
                 >
@@ -735,6 +736,23 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
 
                         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
                         {/* Settings navigation */}
+                        {/* Phones pick a section from a dropdown instead of a chip strip. */}
+                        <div className="border-b border-app-border-subtle p-3 sm:hidden">
+                            <select
+                                aria-label={t('settings.title')}
+                                value={activeTab}
+                                onChange={event => setActiveTab(event.target.value as SettingsTab)}
+                                className="h-11 w-full rounded-xl border border-app-border bg-app-surface-sunken px-3 text-sm font-medium text-app-text outline-none focus:border-app-accent"
+                            >
+                                {categoryGroups.map(([group, items]) => (
+                                    <optgroup key={group} label={group}>
+                                        {items.map(([key]) => (
+                                            <option key={key} value={key}>{tabLabel(key)}</option>
+                                        ))}
+                                    </optgroup>
+                                ))}
+                            </select>
+                        </div>
                         <aside className="settings-navigation max-h-52 shrink-0 overflow-y-auto border-b border-app-border-subtle bg-app-sidebar p-3 sm:max-h-none sm:w-56 sm:border-b-0 sm:border-e">
                             <nav aria-label={t('settings.title')}>
                             <div className="relative mb-3">

@@ -24,6 +24,24 @@ function daysUntil(epochSeconds: string): number {
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
+/**
+ * Deleting a folder with nested folders is one Telegram request per folder, so
+ * Telegram can rate-limit the batch. Show the wait in readable units instead of
+ * the raw `FLOOD_WAIT_647` marker the backend returns.
+ */
+function rateLimitMessage(seconds: number): string {
+  const wait = seconds >= 120
+    ? `${Math.round(seconds / 60)} minutes`
+    : `${Math.max(1, Math.round(seconds))} seconds`;
+  return `Telegram is limiting folder deletion right now. Wait about ${wait}, then delete the remaining folders again.`;
+}
+
+function describedError(error: unknown): string {
+  const raw = String(error);
+  const seconds = Number(raw.match(/FLOOD_WAIT_?(\d+)/i)?.[1]);
+  return Number.isFinite(seconds) && seconds > 0 ? rateLimitMessage(seconds) : raw;
+}
+
 /** Soft-deleted files with a 20-day retention window and one-click restore. */
 export function TrashView({ onClose, onRestored }: TrashViewProps) {
   const [items, setItems] = useState<TrashItem[]>([]);
@@ -50,7 +68,7 @@ export function TrashView({ onClose, onRestored }: TrashViewProps) {
       setStats(trashStats);
       setFolders(folderList);
     } catch (e) {
-      setError(String(e));
+      setError(describedError(e));
     }
     setLoading(false);
   }, []);
@@ -66,7 +84,7 @@ export function TrashView({ onClose, onRestored }: TrashViewProps) {
       onRestored?.();
       await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(describedError(e));
     }
     setBusyId(null);
   };
@@ -78,7 +96,7 @@ export function TrashView({ onClose, onRestored }: TrashViewProps) {
       onRestored?.();
       await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(describedError(e));
     }
     setBusyFolder(null);
   };
@@ -89,7 +107,7 @@ export function TrashView({ onClose, onRestored }: TrashViewProps) {
       await invoke('cmd_forget_trashed_folder', { folderId: folder.folder_id });
       await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(describedError(e));
     }
     setBusyFolder(null);
   };
@@ -124,7 +142,7 @@ export function TrashView({ onClose, onRestored }: TrashViewProps) {
       onRestored?.();
       await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(describedError(e));
     }
     setBusyId(null);
   };
@@ -142,25 +160,39 @@ export function TrashView({ onClose, onRestored }: TrashViewProps) {
     setBusyFolder(-1);
     setError(null);
     try {
-      const purged = await invoke<number[]>('cmd_purge_trashed_folders', { folderIds: ids });
-      if (purged.length < ids.length) {
-        setError('Telegram rate limit: some folders were kept. Try the rest in a few minutes.');
-      }
+      const result = await invoke<{ purged: number[]; floodWaitSeconds?: number; failed?: boolean }>(
+        'cmd_purge_trashed_folders',
+        { folderIds: ids },
+      );
       setSelectedFolders([]);
       onRestored?.();
+      // Refresh first: it clears stale errors, so the rate-limit notice is set after it.
       await refresh();
+      if (result.floodWaitSeconds) {
+        setError(rateLimitMessage(result.floodWaitSeconds));
+      } else if (result.purged.length < ids.length) {
+        setError('Telegram rate limit: some folders were kept. Try the rest in a few minutes.');
+      }
     } catch (e) {
-      setError(String(e));
+      setError(describedError(e));
     }
     setBusyFolder(null);
   };
 
   const handlePurge = async () => {
+    // Permanent removal cannot be undone, so it is always confirmed.
+    const proceed = await confirm({
+      title: 'Delete expired items for good?',
+      message: 'Items past the 20-day window are removed from Telegram permanently. This cannot be undone.',
+      confirmText: 'Delete permanently',
+      variant: 'danger',
+    });
+    if (!proceed) return;
     try {
       await invoke('cmd_purge_expired_trash');
       await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(describedError(e));
     }
   };
 

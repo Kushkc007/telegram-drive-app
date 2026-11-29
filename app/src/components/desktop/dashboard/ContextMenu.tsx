@@ -1,6 +1,6 @@
 import i18n from '../../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Eye, HardDrive, Trash2, FolderOpen, Pencil, Play, FileText, Link, Copy, ArrowRightLeft, Star, Pin, Info, FolderInput } from 'lucide-react';
+import { Eye, HardDrive, Trash2, FolderOpen, Pencil, Play, FileText, Link, Copy, ArrowRightLeft, Star, Pin, Info, FolderInput, Palette } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TelegramFile, TelegramFolder } from '../../../types';
 import { toast } from 'sonner';
@@ -20,13 +20,14 @@ interface ContextMenuProps {
     onMove?: () => void;
     onCopy?: () => void;
     onProperties?: () => void;
+    onColor?: () => void;
     folders?: TelegramFolder[];
     activeFolderId?: number | null;
     onToggleFavorite?: () => void;
     onTogglePinned?: () => void;
 }
 
-export function ContextMenu({ x, y, file, onClose, onDownload, onDelete, onPreview, onShare, onRename, onMove, onCopy, onProperties, folders, activeFolderId, onToggleFavorite, onTogglePinned }: ContextMenuProps) {
+export function ContextMenu({ x, y, file, onClose, onDownload, onDelete, onPreview, onShare, onRename, onMove, onCopy, onProperties, onColor, folders, activeFolderId, onToggleFavorite, onTogglePinned }: ContextMenuProps) {
     const [adjustedPos, setAdjustedPos] = useState({ x, y });
     const menuRef = useRef<HTMLDivElement>(null);
     const { t } = useTranslation();
@@ -187,6 +188,13 @@ export function ContextMenu({ x, y, file, onClose, onDownload, onDelete, onPrevi
                 <button onClick={onCopy} className="flex items-center gap-2 px-2 py-1.5 text-sm text-telegram-text hover:bg-telegram-hover rounded transition-colors text-left w-full">
                     <FolderInput className="w-4 h-4 text-teal-400" />
                     Copy to Folder
+                </button>
+            )}
+
+            {actions.isFolder && onColor && (
+                <button onClick={onColor} className="flex items-center gap-2 px-2 py-1.5 text-sm text-telegram-text hover:bg-telegram-hover rounded transition-colors text-left w-full">
+                    <Palette className="w-4 h-4 text-pink-400" />
+                    Change color
                 </button>
             )}
 

@@ -154,7 +154,11 @@ export function FileCard({ file, onDelete, onDownload, onPreview, onShare, isSel
                 ) : (
                     <div className="file-card-icon absolute inset-x-0 bottom-12 top-0 flex items-center justify-center p-3">
                         {isFolder ? (
-                            <Folder className="h-10 w-10 max-h-full max-w-full shrink-0 text-app-accent" strokeWidth={1.6} />
+                            <Folder
+                                className="h-10 w-10 max-h-full max-w-full shrink-0 text-app-accent"
+                                style={file.color ? { color: file.color, fill: `${file.color}20` } : undefined}
+                                strokeWidth={1.6}
+                            />
                         ) : thumbnailLoading && hasThumbnail(file.name) ? (
                             <Skeleton className="h-10 w-10 shrink-0" />
                         ) : (
@@ -163,7 +167,7 @@ export function FileCard({ file, onDelete, onDownload, onPreview, onShare, isSel
                     </div>
                 )}
 
-                {/* Selection Checkmark */}
+                {/* Selection Checkbox Button */}
                 <button
                     type="button"
                     aria-label={isSelected ? `Deselect ${file.name}` : `Select ${file.name}`}
@@ -173,9 +177,13 @@ export function FileCard({ file, onDelete, onDownload, onPreview, onShare, isSel
                         e.stopPropagation();
                         if (onToggleSelection) onToggleSelection();
                     }}
-                    className={`absolute start-2 top-2 z-10 flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-full border transition-opacity ${isSelected ? 'border-app-accent bg-app-accent text-app-accent-contrast' : 'border-white/55 bg-black/35 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
+                    className={`absolute start-2 top-2 z-10 flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded border transition-all ${
+                        isSelected
+                            ? 'border-app-accent bg-app-accent text-white shadow-sm opacity-100'
+                            : 'border-white/50 bg-black/40 text-transparent opacity-70 hover:opacity-100 hover:border-app-accent group-hover:opacity-100 focus-visible:opacity-100'
+                    }`}
                 >
-                    {isSelected && <Check className="h-3 w-3" />}
+                    <Check className={`h-3 w-3 stroke-[3] ${isSelected ? 'opacity-100 text-white' : 'opacity-0'}`} />
                 </button>
 
                 {/* File info overlay at bottom */}

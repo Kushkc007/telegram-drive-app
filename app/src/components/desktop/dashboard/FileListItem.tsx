@@ -16,11 +16,12 @@ interface FileListItemProps {
     selectedIds: number[];
     onFileClick: (e: React.MouseEvent, file: TelegramFile) => void;
     handleContextMenu: (e: React.MouseEvent, file: TelegramFile) => void;
+    onToggleSelection?: (id: number) => void;
     disableDrag?: boolean;
 }
 
 export function FileListItem({
-    file, selectedIds, onFileClick, handleContextMenu, disableDrag = false
+    file, selectedIds, onFileClick, handleContextMenu, onToggleSelection, disableDrag = false
 }: FileListItemProps) {
     const { t, i18n } = useTranslation();
     const timestamp = Date.parse(file.created_at || '');
@@ -80,13 +81,30 @@ export function FileListItem({
             aria-disabled={undefined}
             role="group"
             aria-label={file.name}
-            className={`group grid h-10 cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)_2rem] items-center gap-3 border-b border-app-border-subtle px-3 transition-colors hover:bg-app-hover sm:grid-cols-[1.75rem_minmax(0,2fr)_6rem_8rem_2rem]
+            className={`group grid h-10 cursor-pointer grid-cols-[1.75rem_1.75rem_minmax(0,1fr)_2rem] items-center gap-2.5 border-b border-app-border-subtle px-3 transition-colors hover:bg-app-hover sm:grid-cols-[1.75rem_1.75rem_minmax(0,2fr)_6rem_8rem_2rem]
                 ${selectedIds.includes(file.id) ? 'bg-app-selected' : ''}
                 ${isFileDragOver ? 'bg-app-selected ring-2 ring-inset ring-app-accent' : ''}
             `}
         >
+            <div className="flex items-center justify-center">
+                <input
+                    type="checkbox"
+                    checked={selectedIds.includes(file.id)}
+                    onChange={(e) => {
+                        e.stopPropagation();
+                        onToggleSelection?.(file.id);
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Select ${file.name}`}
+                    className="h-4 w-4 shrink-0 rounded accent-app-accent cursor-pointer"
+                />
+            </div>
             <div className="flex justify-center">
-                {isFolder ? <Folder className="h-4 w-4 text-app-accent" /> : <FileTypeIcon filename={file.name} className="h-4 w-4" />}
+                {isFolder ? (
+                    <Folder className="h-4 w-4 text-app-accent" style={file.color ? { color: file.color } : undefined} />
+                ) : (
+                    <FileTypeIcon filename={file.name} className="h-4 w-4" />
+                )}
             </div>
             <div className="min-w-0 truncate text-ui font-medium text-app-text">
                 <span>{file.name}</span>

@@ -33,6 +33,9 @@ function clearPersistedDismissal(): void {
 }
 
 export function DesktopAdBanner({ suppressed = false, onSupport, onManualDismiss, previewContent }: DesktopAdBannerProps) {
+    // Local build: sponsor placements are disabled.
+    const adsDisabled: boolean = true;
+    if (adsDisabled) return null;
   const { status: supporterStatus } = useSupporter();
   const isPreview = previewContent !== undefined;
   const iframeRef = useRef<HTMLIFrameElement>(null);

@@ -2,11 +2,11 @@
   "maxInitialJavaScriptBytes": 513000,
   "maxJavaScriptChunkBytes": 550000,
   "maxTotalJavaScriptBytes": 3300000,
-  "maxTotalCssBytes": 158000,
+  "maxTotalCssBytes": 180000,
   "maxTotalLocaleDataBytes": 1989372,
   "maxLocaleDataBytes": 141397,
   "routeJavaScriptBudgets": {
-    "src/components/desktop/DesktopDashboard.tsx": 322000
+    "src/components/desktop/DesktopDashboard.tsx": 335000
   },
   "featureChunkBudgets": {
     "src/components/desktop/dashboard/SettingsModal.tsx": 159000,

@@ -20,7 +20,7 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 
-import { TelegramFile, BandwidthStats, type SmartView, type StorageInsightResult, type DriveStats } from '../../types';
+import { TelegramFile, BandwidthStats, type SmartView, type StorageInsightResult, type DriveStats, type TelegramFolder } from '../../types';
 import { tempDir } from '@tauri-apps/api/path';
 import { formatBytes, isMediaFile, isPdfFile, isArchiveFile, isImageFile, copyToClipboard, sanitizeFilename } from '../../utils';
 
@@ -50,18 +50,21 @@ import { useGlobalFileSearch } from '../../hooks/useGlobalFileSearch';
 import { useSettings } from '../../context/SettingsContext';
 import { useActionScope } from '../../hooks/useActionScope';
 import { useSupporter } from '../../context/SupporterContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { DEFAULT_SEARCH_FILTERS, filterAndRankFiles, type FileSearchFilters } from '../../services/fileSearch';
 import { useSupporterPrompt } from '../../hooks/useSupporterPrompt';
 import { type SupporterPromptTrigger } from '../../services/supporterVisibility';
 import { markDesktopFrontendReady, markDesktopFrontendUnready, type DesktopNavigationRequest } from '../../services/desktopLifecycle';
 import { fileQueryKey, invalidateFolderFileQueries, refreshFolderFiles, updateFileQueryData } from '../../services/fileListRefresh';
 import { getAdjacentPreview, previewFileKey, samePreviewFile as sameFile } from '../../services/previewNavigation';
+import { userFacingError } from '../../services/userFacingError';
 import i18n from '../../i18n';
 
 const LazyRenameFolderModal = lazy(() => import('./dashboard/RenameFolderModal').then(module => ({ default: module.RenameFolderModal })));
 const LazyShareDialog = lazy(() => import('./dashboard/ShareDialog').then(module => ({ default: module.ShareDialog })));
 const RemoteUploadModal = lazy(() => import('./dashboard/RemoteUploadModal').then(module => ({ default: module.RemoteUploadModal })));
 const LazyPreviewModal = lazy(() => import('./dashboard/PreviewModal').then((module) => ({ default: module.PreviewModal })));
+const LazyFolderColorModal = lazy(() => import('./dashboard/FolderColorModal').then((module) => ({ default: module.FolderColorModal })));
 const LazyMediaPlayer = lazy(() => import('./dashboard/MediaPlayer').then((module) => ({ default: module.MediaPlayer })));
 const LazyPdfViewer = lazy(() => import('./dashboard/PdfViewer').then((module) => ({ default: module.PdfViewer })));
 const LazyArchiveViewerModal = lazy(() => import('./dashboard/ArchiveViewerModal').then((module) => ({ default: module.ArchiveViewerModal })));
@@ -81,8 +84,14 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
     const [workspaceKeys, setWorkspaceKeys] = useState<string[] | null>(null);
+    // Set when a home tile opens the library straight into one file type.
+    const [workspaceType, setWorkspaceType] = useState<FileSearchFilters['type']>('all');
+    const openWorkspace = useCallback((type: FileSearchFilters['type'] = 'all', keys: string[] = []) => {
+        setWorkspaceType(type);
+        setWorkspaceKeys(keys);
+    }, []);
     useEffect(() => {
-        const organize = (event: Event) => setWorkspaceKeys((event as CustomEvent<{ keys: string[] }>).detail.keys);
+        const organize = (event: Event) => { setWorkspaceType('all'); setWorkspaceKeys((event as CustomEvent<{ keys: string[] }>).detail.keys); };
         window.addEventListener(ORGANIZE_FILES_EVENT, organize);
         return () => window.removeEventListener(ORGANIZE_FILES_EVENT, organize);
     }, []);
@@ -125,6 +134,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const { settings, updateSetting, updateSettings, isLoaded: settingsLoaded } = useSettings();
     const captureMutationScope = useActionScope(accountId);
     const { status: supporterStatus } = useSupporter();
+    const { confirm } = useConfirm();
 
     useEffect(() => {
         if (sessionStorage.getItem('telegram-drive-recovered-session') !== 'true') return;
@@ -151,7 +161,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const [showHelp, setShowHelp] = useState(false);
     const [supporterOfferTrigger, setSupporterOfferTrigger] = useState<SupporterPromptTrigger | null>(null);
     const [createFolderRequest, setCreateFolderRequest] = useState(0);
-    const [activeSmartView, setActiveSmartView] = useState<SmartView | null>('recents');
+    const [activeSmartView, setActiveSmartView] = useState<SmartView | null>(null);
     const [insightSummary, setInsightSummary] = useState<{ scope: string; count: number; complete: boolean } | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [searchFilters, setSearchFilters] = useState<FileSearchFilters>(DEFAULT_SEARCH_FILTERS);
@@ -226,9 +236,16 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     // Feature overlays ported from the earlier UI: home dashboard, trash,
     // storage statistics, custom background, copy-to-folder and properties.
     const [showHome, setShowHome] = useState(true);
+
+    useEffect(() => {
+        if (activeFolderId !== null) {
+            setShowHome(false);
+        }
+    }, [activeFolderId]);
     const [homeSelectedIds, setHomeSelectedIds] = useState<number[]>([]);
     const [folderMoveTarget, setFolderMoveTarget] = useState<{ id: number; name: string } | null>(null);
     const [folderCopySource, setFolderCopySource] = useState<{ id: number; name: string } | null>(null);
+    const [colorTargetFolder, setColorTargetFolder] = useState<{ id: number; name: string; color?: string } | null>(null);
     const [copyRequest, setCopyRequest] = useState<{ files: TelegramFile[] } | null>(null);
     const toggleHomeSelect = useCallback((id: number) => {
         setHomeSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
@@ -421,10 +438,10 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     }, [folders, driveStatsForStats]);
 
     const folderRows = useMemo<TelegramFile[]>(() => {
-        if (activeSmartView || searchTerm.trim()) return [];
-        const parentId = activeFolderId ?? null;
+        if (activeSmartView || searchTerm.trim() || activeFolderId === null) return [];
+        const parentId = activeFolderId;
         return folders
-            .filter(f => (parentId === null ? !f.parent_id : f.parent_id === parentId))
+            .filter(f => f.parent_id === parentId)
             .map(f => {
                 const agg = folderAggregates.get(f.id);
                 return {
@@ -435,6 +452,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     type: 'folder' as const,
                     folder_id: parentId,
                     created_at: '',
+                    color: f.color,
                 } as unknown as TelegramFile;
             });
     }, [folders, activeFolderId, activeSmartView, searchTerm, folderAggregates]);
@@ -476,7 +494,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     );
 
     const {
-        handleDelete, handleBulkDelete, handleBulkDownload,
+        handleDelete, handleBulkDelete: _handleBulkDelete, handleBulkDownload,
         handleMoveFiles, handleCopyFile, handleRenameFile: renameOwnedFile, handleDownloadFolder
 
     } = useFileOperations(activeFolderId, selectedIds, setSelectedIds, displayedFiles, queueBulkDownload, accountId);
@@ -490,16 +508,99 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         }
     }, []);
 
+    // Folder tiles stand for a whole tree, so a folder download first resolves
+    // every nested folder into one flat list of files to queue.
+    const collectFolderFiles = useCallback(async (folderIds: number[]): Promise<TelegramFile[]> => {
+        const collected: TelegramFile[] = [];
+        const visited = new Set<number>();
+        const walk = async (folderId: number) => {
+            if (visited.has(folderId)) return;
+            visited.add(folderId);
+            const children = folders.filter(folder => folder.parent_id === folderId);
+            const files = await loadFolderFiles(folderId);
+            for (const file of files) {
+                collected.push({ ...file, folder_id: file.folder_id ?? folderId, type: file.type ?? 'file' });
+            }
+            for (const child of children) await walk(child.id);
+        };
+        for (const id of folderIds) await walk(id);
+        return collected;
+    }, [folders, loadFolderFiles]);
+
+    const downloadFolders = useCallback(async (folderIds: number[]) => {
+        if (!folderIds.length) return;
+        let targets: TelegramFile[] = [];
+        try {
+            targets = await collectFolderFiles(folderIds);
+        } catch (error) {
+            toast.error(userFacingError(error, t));
+            return;
+        }
+        if (!targets.length) {
+            toast.info(t('operations.folder_empty'));
+            return;
+        }
+        try {
+            await queueBulkDownload(targets, folderIds[0] ?? null);
+        } catch (error) {
+            toast.error(userFacingError(error, t));
+        }
+    }, [collectFolderFiles, queueBulkDownload, t]);
+
     const bulkDownloadFolders = useCallback(async () => {
         if (!homeSelectedIds.length) return;
         const ids = [...homeSelectedIds];
         setHomeSelectedIds([]);
-        for (const id of ids) {
-            const files = await loadFolderFiles(id);
-            if (!files.length) continue;
-            await queueBulkDownload(files, id);
+        await downloadFolders(ids);
+    }, [homeSelectedIds, downloadFolders]);
+
+    // Selection can hold files, folders or both; folders are expanded so the
+    // Download action never finishes without queueing anything.
+    const handleSelectionDownload = useCallback(async () => {
+        if (!selectedIds.length) return;
+        const folderIds = folders.filter(folder => selectedIds.includes(folder.id)).map(folder => folder.id);
+        if (!folderIds.length) {
+            await handleBulkDownload();
+            return;
         }
-    }, [homeSelectedIds, loadFolderFiles, queueBulkDownload]);
+        const files = displayedFiles.filter(file => selectedIds.includes(file.id) && file.type !== 'folder');
+        let targets: TelegramFile[] = files;
+        try {
+            targets = [...files, ...await collectFolderFiles(folderIds)];
+        } catch (error) {
+            toast.error(userFacingError(error, t));
+            return;
+        }
+        if (!targets.length) {
+            toast.info(t('operations.folder_empty'));
+            return;
+        }
+        setSelectedIds([]);
+        try {
+            await queueBulkDownload(targets, activeFolderId);
+        } catch (error) {
+            toast.error(userFacingError(error, t));
+        }
+    }, [selectedIds, folders, displayedFiles, handleBulkDownload, collectFolderFiles, queueBulkDownload, activeFolderId, t]);
+
+    const handleDownloadCurrentFolder = useCallback(async () => {
+        if (activeSmartView === null && activeFolderId === null) {
+            const looseFiles = displayedFiles.filter(file => file.type !== 'folder');
+            const nested = await collectFolderFiles(folders.filter(folder => !folder.parent_id).map(folder => folder.id));
+            const targets = [...looseFiles, ...nested];
+            if (!targets.length) {
+                toast.info(t('operations.folder_empty'));
+                return;
+            }
+            await queueBulkDownload(targets, null);
+            return;
+        }
+        if (activeFolderId === null) {
+            await handleDownloadFolder();
+            return;
+        }
+        await downloadFolders([activeFolderId]);
+    }, [activeSmartView, activeFolderId, displayedFiles, folders, collectFolderFiles, queueBulkDownload, handleDownloadFolder, t]);
 
     const openFolderMove = useCallback(() => {
         if (homeSelectedIds.length !== 1) { toast.info('Select a single folder to move'); return; }
@@ -567,14 +668,23 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         if (!folder) return;
         try {
             await invoke('cmd_move_folder', { folderId: folder.id, newParentId: targetFolderId });
+            // Read the stored layout back: a move that changes nothing must be
+            // reported instead of showing a success message for a no-op.
+            const stored = await invoke<TelegramFolder[]>('cmd_get_enriched_folders');
+            const moved = stored.find(candidate => candidate.id === folder.id);
+            if ((moved?.parent_id ?? null) !== targetFolderId) {
+                await refreshFolders();
+                toast.error('The folder was not moved. Telegram kept the previous location.');
+                return;
+            }
             await queryClient.invalidateQueries({ queryKey: ['folders'] });
             void queryClient.invalidateQueries({ queryKey: ['files'] });
             void queryClient.invalidateQueries({ queryKey: ['driveStats'] });
             await refreshFolders();
             setHomeSelectedIds([]);
-            toast.success('Folder moved.');
-        } catch {
-            toast.error('Failed to move folder.');
+            toast.success(targetFolderId === null ? `“${folder.name}” is now a top-level folder.` : `“${folder.name}” was moved.`);
+        } catch (error) {
+            toast.error(`Failed to move folder: ${String(error)}`);
         }
     }, [folderMoveTarget, queryClient, refreshFolders]);
 
@@ -636,10 +746,17 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     }, [folderCopySource, accountId, folders, refreshFolders, queryClient]);
 
     const openSelectedCopy = useCallback(() => {
+        if (selectedIds.length === 1) {
+            const folder = folders.find(f => f.id === selectedIds[0]);
+            if (folder) {
+                setFolderCopySource({ id: folder.id, name: folder.name });
+                return;
+            }
+        }
         const files = displayedFiles.filter(file => selectedIds.includes(file.id) && file.type !== 'folder');
-        if (!files.length) { toast.info('Select files to copy'); return; }
+        if (!files.length) { toast.info('Select files or folder to copy'); return; }
         setCopyRequest({ files });
-    }, [displayedFiles, selectedIds]);
+    }, [displayedFiles, selectedIds, folders]);
 
     const commitCopySelected = useCallback(async (targetFolderId: number | null) => {
         const request = copyRequest;
@@ -662,14 +779,8 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             toast.info('Open a folder to select multiple files safely.');
             return;
         }
-        setSelectedIds(displayedFiles.map(f => f.id));
-    }, [displayedFiles, isCrossFolderView]);
-
-    const handleKeyboardDelete = useCallback(() => {
-        if (selectedIds.length > 0) {
-            handleBulkDelete();
-        }
-    }, [selectedIds, handleBulkDelete]);
+        setSelectedIds(filesWithFolders.map(f => f.id));
+    }, [filesWithFolders, isCrossFolderView]);
 
     const handleEscape = useCallback(() => {
         lastClickedIndexRef.current = -1;
@@ -688,19 +799,6 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             searchInput.select();
         }
     }, []);
-
-    const handleEnter = useCallback(() => {
-        if (selectedIds.length === 1) {
-            const selected = displayedFiles.find(f => f.id === selectedIds[0]);
-            if (selected) {
-                if (selected.type === 'folder') {
-                    setActiveFolderId(selected.id);
-                } else {
-                    handlePreview(selected, displayedFiles);
-                }
-            }
-        }
-    }, [selectedIds, displayedFiles, setActiveFolderId]);
 
 
     useLayoutEffect(() => {
@@ -774,12 +872,93 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         setMoveRequest({ ownerId: accountId, files: [{ ...file, folder_id: sourceFolder(file, activeFolderId) }] });
     }, [accountId, activeFolderId, captureMutationScope]);
 
+    const handleSetFolderColor = useCallback(async (color: string | null) => {
+        if (!colorTargetFolder) return;
+        const folderId = colorTargetFolder.id;
+        setColorTargetFolder(null);
+        try {
+            await invoke('cmd_set_folder_color', { folderId, color });
+            await queryClient.invalidateQueries({ queryKey: ['folders'] });
+            await refreshFolders();
+            toast.success(color ? 'Folder color updated' : 'Folder color reset');
+        } catch {
+            toast.error('Failed to update folder color');
+        }
+    }, [colorTargetFolder, queryClient, refreshFolders]);
+
+    const handleFileOrFolderMove = useCallback((file: TelegramFile) => {
+        if (file.type === 'folder') {
+            setFolderMoveTarget({ id: file.id, name: file.name });
+            return;
+        }
+        handleFileMove(file);
+    }, [handleFileMove]);
+
+    const handleFileOrFolderCopy = useCallback((file: TelegramFile) => {
+        if (file.type === 'folder') {
+            setFolderCopySource({ id: file.id, name: file.name });
+            return;
+        }
+        setCopyTarget(file);
+    }, []);
+
+    const handleFileOrFolderDelete = useCallback(async (file: TelegramFile) => {
+        if (file.type === 'folder') {
+            await handleFolderDelete(file.id, file.name);
+            await refreshFolders();
+            void queryClient.invalidateQueries({ queryKey: ['folders'] });
+            return;
+        }
+        await handleDelete(file);
+    }, [handleDelete, handleFolderDelete, refreshFolders, queryClient]);
+
+    const handleBulkDeleteAll = useCallback(async () => {
+        if (!selectedIds.length) return;
+        const selectedFolders = folders.filter(f => selectedIds.includes(f.id));
+        const selectedFiles = displayedFiles.filter(f => selectedIds.includes(f.id) && f.type !== 'folder');
+        const count = selectedFolders.length + selectedFiles.length;
+        if (!count) return;
+        const accepted = await confirm({
+            title: 'Delete selected items?',
+            message: `${count} item(s) will be moved to trash.`,
+            confirmText: 'Delete',
+            variant: 'danger',
+        });
+        if (!accepted) return;
+        for (const folder of selectedFolders) {
+            try {
+                await invoke('cmd_trash_folder', { folderId: folder.id });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        for (const file of selectedFiles) {
+            try {
+                await invoke('cmd_move_file_to_trash', { messageId: file.id, folderId: sourceFolder(file, activeFolderId) });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        setSelectedIds([]);
+        await refreshFolders();
+        void queryClient.invalidateQueries({ queryKey: ['folders'] });
+        void queryClient.invalidateQueries({ queryKey: ['files'] });
+        toast.success(`${count} item(s) moved to trash.`);
+    }, [selectedIds, folders, displayedFiles, confirm, activeFolderId, refreshFolders, queryClient]);
+
     const handleOpenBulkMove = useCallback(() => {
         if (!accountId || !captureMutationScope()()) return;
-        const files = displayedFiles.filter(file => selectedIds.includes(file.id))
+        if (selectedIds.length === 1) {
+            const folder = folders.find(f => f.id === selectedIds[0]);
+            if (folder) {
+                setFolderMoveTarget({ id: folder.id, name: folder.name });
+                return;
+            }
+        }
+        const files = displayedFiles.filter(file => selectedIds.includes(file.id) && file.type !== 'folder')
             .map(file => ({ ...file, folder_id: sourceFolder(file, activeFolderId) }));
-        if (files.length && files.length === selectedIds.length) setMoveRequest({ ownerId: accountId, files });
-    }, [accountId, activeFolderId, captureMutationScope, displayedFiles, selectedIds]);
+        if (files.length) setMoveRequest({ ownerId: accountId, files });
+    }, [accountId, activeFolderId, captureMutationScope, displayedFiles, selectedIds, folders]);
 
     const handleRename = useCallback((file: TelegramFile) => {
         if (!accountId || !captureMutationScope()()) return;
@@ -791,11 +970,19 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         if (!await renameOwnedFile(renameRequest.file, newName)) throw new Error('ACCOUNT_CHANGED');
     }, [accountId, captureMutationScope, renameOwnedFile, renameRequest]);
 
+    const handleFileOrFolderRename = useCallback((file: TelegramFile) => {
+        if (file.type === 'folder') {
+            setRenameFolder({ id: file.id, name: file.name });
+            return;
+        }
+        handleRename(file);
+    }, [handleRename]);
+
     const handleKeyboardDownload = useCallback(() => {
         if (selectedIds.length > 0) {
-            handleBulkDownload();
+            void handleSelectionDownload();
         }
-    }, [selectedIds, handleBulkDownload]);
+    }, [selectedIds, handleSelectionDownload]);
 
     const handleKeyboardShare = useCallback(() => {
         if (selectedIds.length > 0) {
@@ -805,28 +992,12 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
 
     const handleKeyboardRename = useCallback(() => {
         if (selectedIds.length === 1) {
-            const selected = displayedFiles.find(f => f.id === selectedIds[0]);
-            if (selected && selected.type !== 'folder') {
-                handleRename(selected);
+            const selected = filesWithFolders.find(f => f.id === selectedIds[0]);
+            if (selected) {
+                handleFileOrFolderRename(selected);
             }
         }
-    }, [selectedIds, displayedFiles, handleRename]);
-
-    useKeyboardShortcuts({
-        onSelectAll: handleSelectAll,
-        onDelete: handleKeyboardDelete,
-        onEscape: handleEscape,
-        onSearch: handleFocusSearch,
-        onEnter: handleEnter,
-        onDownload: handleKeyboardDownload,
-        onShare: handleKeyboardShare,
-        onRename: handleKeyboardRename,
-        onShowShortcuts: () => setShowShortcuts(true),
-        enabled: !previewFile && !playingFile && !pdfFile && !archiveViewFile
-            && !showMoveModal && !showSettings && !showShortcuts && !showHelp && !supporterOfferTrigger && workspaceKeys === null
-            && !showRemoteUpload && !shareFile && !bulkShareLinks
-            && settings.driveTourSeen
-    });
+    }, [selectedIds, filesWithFolders, handleFileOrFolderRename]);
 
     const handlePreview = (file: TelegramFile, orderedFiles?: TelegramFile[], localPath?: string) => {
         setLocalPreview(localPath ? { key: previewFileKey(file), path: localPath } : null);
@@ -885,6 +1056,41 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             setArchiveViewFile(null);
         }
     };
+
+    const handleEnter = useCallback(() => {
+        if (selectedIds.length === 1) {
+            const selected = filesWithFolders.find(f => f.id === selectedIds[0]);
+            if (selected) {
+                if (selected.type === 'folder') {
+                    setActiveFolderId(selected.id);
+                } else {
+                    handlePreview(selected, displayedFiles);
+                }
+            }
+        }
+    }, [selectedIds, filesWithFolders, setActiveFolderId, displayedFiles]);
+
+    const handleKeyboardDelete = useCallback(() => {
+        if (selectedIds.length > 0) {
+            handleBulkDeleteAll();
+        }
+    }, [selectedIds, handleBulkDeleteAll]);
+
+    useKeyboardShortcuts({
+        onSelectAll: handleSelectAll,
+        onDelete: handleKeyboardDelete,
+        onEscape: handleEscape,
+        onSearch: handleFocusSearch,
+        onEnter: handleEnter,
+        onDownload: handleKeyboardDownload,
+        onShare: handleKeyboardShare,
+        onRename: handleKeyboardRename,
+        onShowShortcuts: () => setShowShortcuts(true),
+        enabled: !previewFile && !playingFile && !pdfFile && !archiveViewFile
+            && !showMoveModal && !showSettings && !showShortcuts && !showHelp && !supporterOfferTrigger && workspaceKeys === null
+            && !showRemoteUpload && !shareFile && !bulkShareLinks
+            && settings.driveTourSeen
+    });
 
     const navigatePreview = useCallback((step: 1 | -1) => {
         const next = getAdjacentPreview(
@@ -1249,7 +1455,12 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 folders={folders}
                 groups={groups}
                 activeFolderId={activeFolderId}
-                setActiveFolderId={setActiveFolderId}
+                setActiveFolderId={(id) => {
+                    setShowHome(false);
+                    setShowTrash(false);
+                    setActiveSmartView(null);
+                    setActiveFolderId(id);
+                }}
                 onDelete={handleFolderDelete}
                 onRename={(id, name) => setRenameFolder({ id, name })}
                 onToggleVisibility={async (id, _name, isPublic) => {
@@ -1281,8 +1492,8 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 onUpdateGroup={handleUpdateGroup}
                 onDeleteGroup={handleDeleteGroup}
                 createFolderRequest={createFolderRequest}
-                activeSmartView={activeSmartView}
-                onSmartViewChange={setActiveSmartView}
+                activeSmartView={showHome ? null : activeSmartView}
+                onSmartViewChange={(view) => { setActiveSmartView(view); setShowHome(false); setShowTrash(false); }}
                 homeActive={showHome}
                 onHomeClick={() => { setShowTrash(false); setShowHome(true); setActiveSmartView(null); setActiveFolderId(null); }}
                 onVaultClick={() => setShowVault(true)}
@@ -1331,10 +1542,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                         <button type="button" title="Storage" aria-label="Storage" onClick={() => setShowStorageStats(true)} className="quiet-control flex h-8 w-8 items-center justify-center text-violet-400 hover:bg-app-hover">
                             <PieChart className="h-4 w-4" />
                         </button>
-                        <button type="button" title="Trash" aria-label="Trash" onClick={() => { setShowHome(false); setShowTrash(v => !v); }} className="quiet-control flex h-8 w-8 items-center justify-center text-red-400 hover:bg-app-hover">
-                            <Trash2 className="h-4 w-4" />
-                        </button>
-                        <button type="button" title={t('workspace.title')} aria-label={t('workspace.title')} onClick={() => setWorkspaceKeys([])} className="quiet-control flex h-8 w-8 items-center justify-center text-app-accent hover:bg-app-hover">
+                        <button type="button" title={t('workspace.title')} aria-label={t('workspace.title')} onClick={() => openWorkspace()} className="quiet-control flex h-8 w-8 items-center justify-center text-app-accent hover:bg-app-hover">
                             <Library className="h-4 w-4" />
                         </button>
                     </div>
@@ -1377,9 +1585,18 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                             onStorageStatsClick={() => setShowStorageStats(true)}
                             onRenameFolder={(id, name) => setRenameFolder({ id, name })}
                             onDeleteFolder={handleFolderDelete}
+                            onDownloadFolder={folder => void downloadFolders([folder.id])}
+                            onMoveFolder={folder => setFolderMoveTarget({ id: folder.id, name: folder.name })}
+                            onFileTypeClick={type => { setShowHome(false); setShowTrash(false); setActiveFolderId(null); setActiveSmartView(null); openWorkspace(type); }}
                             onClose={() => setShowHome(false)}
                             selectedIds={homeSelectedIds}
                             onToggleSelect={toggleHomeSelect}
+                            onSmartViewClick={(view) => {
+                                setShowHome(false);
+                                setShowTrash(false);
+                                setActiveFolderId(null);
+                                setActiveSmartView(view);
+                            }}
                         />
                     </LazyFeatureBoundary>
                 ) : showTrash ? (
@@ -1399,12 +1616,12 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     onNavigatePath={navigateToPath}
                     selectedIds={selectedIds}
                     onShowMoveModal={handleOpenBulkMove}
-                    onBulkDownload={handleBulkDownload}
-                    onBulkDelete={handleBulkDelete}
+                    onBulkDownload={handleSelectionDownload}
+                    onBulkDelete={handleBulkDeleteAll}
                     onBulkShare={handleBulkShare}
                     onEncryptSelected={handleEncryptSelected}
                     onCopySelected={openSelectedCopy}
-                    onDownloadFolder={handleDownloadFolder}
+                    onDownloadFolder={handleDownloadCurrentFolder}
                     onClearSelection={clearSelection}
                     onUploadClick={handleManualUpload}
                     viewMode={viewMode}
@@ -1454,18 +1671,25 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     selectedIds={selectedIds}
                     activeFolderId={activeFolderId}
                     onFileClick={handleFileClick}
-                    onDelete={handleDelete}
-                    onDownload={(file) => queueDownload(file.id, file.name, sourceFolder(file, activeFolderId), file.size)}
+                    onDelete={handleFileOrFolderDelete}
+                    onDownload={(file) => {
+                        if (file.type === 'folder') {
+                            void downloadFolders([file.id]);
+                            return;
+                        }
+                        void queueDownload(file.id, file.name, sourceFolder(file, activeFolderId), file.size);
+                    }}
                     onPreview={handlePreview}
                     onManualUpload={handleManualUpload}
                     onFolderUpload={handleFolderUpload}
                     showFolderUpload
                     onToggleSelection={handleToggleSelection}
                     onShare={setShareFile}
-                    onRename={handleRename}
-                    onFileMove={handleFileMove}
-                    onCopy={(file) => setCopyTarget(file)}
+                    onRename={handleFileOrFolderRename}
+                    onFileMove={handleFileOrFolderMove}
+                    onCopy={handleFileOrFolderCopy}
                     onProperties={(file) => setPropertiesTarget(file)}
+                    onFolderColor={(folder) => setColorTargetFolder(folder)}
                     cardScale={cardScale}
                     sortField={sortField}
                     sortDirection={sortDirection}
@@ -1479,7 +1703,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 )}
             </section>
 
-            {workspaceKeys !== null && <LazyFeatureBoundary><LazyWorkspaceHub folders={folders} initialKeys={workspaceKeys} onClose={() => setWorkspaceKeys(null)} onOpen={(file, orderedFiles, localPath) => handlePreview(file, orderedFiles, localPath)} onFolder={id => { setWorkspaceKeys(null); setActiveSmartView(null); setActiveFolderId(id); }} /></LazyFeatureBoundary>}
+            {workspaceKeys !== null && <LazyFeatureBoundary><LazyWorkspaceHub folders={folders} initialKeys={workspaceKeys} initialType={workspaceType} onClose={() => setWorkspaceKeys(null)} onOpen={(file, orderedFiles, localPath) => handlePreview(file, orderedFiles, localPath)} onFolder={id => { setWorkspaceKeys(null); setActiveSmartView(null); setActiveFolderId(id); }} /></LazyFeatureBoundary>}
 
             {showStorageStats && (
                 <LazyFeatureBoundary>
@@ -1508,6 +1732,16 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             {propertiesTarget && (
                 <LazyFeatureBoundary>
                     <LazyPropertiesModal item={propertiesTarget} onClose={() => setPropertiesTarget(null)} />
+                </LazyFeatureBoundary>
+            )}
+
+            {colorTargetFolder && (
+                <LazyFeatureBoundary>
+                    <LazyFolderColorModal
+                        folder={colorTargetFolder}
+                        onClose={() => setColorTargetFolder(null)}
+                        onSelectColor={handleSetFolderColor}
+                    />
                 </LazyFeatureBoundary>
             )}
 

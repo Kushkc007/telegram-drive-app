@@ -19,7 +19,8 @@ pub struct BandwidthStats {
     pub period: String,
 }
 
-const WEEKLY_LIMIT_BYTES: u64 = 250 * 1024 * 1024 * 1024;
+// Local unlimited build: keep a huge reported ceiling so the UI never blocks.
+const WEEKLY_LIMIT_BYTES: u64 = u64::MAX / 4;
 
 fn weekly_limit_bytes() -> u64 {
     WEEKLY_LIMIT_BYTES
@@ -245,13 +246,8 @@ impl BandwidthManager {
         let total = Self::used(&state)?
             .checked_add(bytes)
             .ok_or("Bandwidth accounting overflowed")?;
-        if total > state.stats.limit_bytes {
-            return Err(format!(
-                "Weekly bandwidth limit ({}) exceeded! Used: {}",
-                Self::format_bytes(state.stats.limit_bytes),
-                Self::format_bytes(total)
-            ));
-        }
+        // Local unlimited build: the weekly transfer ceiling is not enforced.
+        let _ = total;
         if state.holds.len() >= 512 {
             return Err("Too many bandwidth reservations".into());
         }
@@ -286,9 +282,8 @@ impl BandwidthManager {
             .checked_sub(old)
             .and_then(|used| used.checked_add(bytes))
             .ok_or("Bandwidth accounting overflowed")?;
-        if bytes > old && total > state.stats.limit_bytes {
-            return Err("Weekly bandwidth limit exceeded".into());
-        }
+        // Local unlimited build: no ceiling when a transfer grows.
+        let _ = (total, old);
         self.persist(&mut state)?;
         state
             .holds

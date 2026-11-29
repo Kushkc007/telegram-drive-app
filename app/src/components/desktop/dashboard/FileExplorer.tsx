@@ -41,6 +41,7 @@ interface FileExplorerProps {
     onFileMove?: (file: TelegramFile) => void;
     onCopy?: (file: TelegramFile) => void;
     onProperties?: (file: TelegramFile) => void;
+    onFolderColor?: (folder: TelegramFolder) => void;
     folders?: TelegramFolder[];
     cardScale: number;
     sortField: SortField;
@@ -87,7 +88,7 @@ function useGridColumns(containerRef: React.RefObject<HTMLDivElement | null>) {
 
 export function FileExplorer({
     files, loading, showEmptyFolder = true, error, viewMode, selectedIds, activeFolderId,
-    onFileClick, onDelete, onDownload, onPreview, onManualUpload, onFolderUpload, showFolderUpload, onToggleSelection, onShare, onRename, onFileMove, onCopy, onProperties,
+    onFileClick, onDelete, onDownload, onPreview, onManualUpload, onFolderUpload, showFolderUpload, onToggleSelection, onShare, onRename, onFileMove, onCopy, onProperties, onFolderColor,
     folders, cardScale, sortField, sortDirection, onSortChange, onToggleFavorite, onTogglePinned, syncProgress, selectionDisabled = false
 }: FileExplorerProps) {
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number; file: TelegramFile } | null>(null);
@@ -317,7 +318,26 @@ export function FileExplorer({
             ) : (
                 <div className="flex w-full flex-col overflow-hidden border-y border-app-border-subtle">
                     {/* List Header */}
-                    <div className="grid h-8 grid-cols-[1.75rem_minmax(0,1fr)_2rem] sm:grid-cols-[1.75rem_minmax(0,2fr)_6rem_8rem_2rem] items-center gap-3 border-b border-app-border-subtle bg-app-surface-sunken/20 px-3 text-metadata font-medium text-app-text-secondary select-none">
+                    <div className="grid h-8 grid-cols-[1.75rem_1.75rem_minmax(0,1fr)_2rem] sm:grid-cols-[1.75rem_1.75rem_minmax(0,2fr)_6rem_8rem_2rem] items-center gap-2.5 border-b border-app-border-subtle bg-app-surface-sunken/20 px-3 text-metadata font-medium text-app-text-secondary select-none">
+                        <div className="flex items-center justify-center">
+                            <input
+                                type="checkbox"
+                                checked={sortedFiles.length > 0 && selectedIds.length === sortedFiles.length}
+                                onChange={() => {
+                                    if (selectedIds.length === sortedFiles.length) {
+                                        for (const f of sortedFiles) {
+                                            if (selectedIds.includes(f.id)) onToggleSelection(f.id);
+                                        }
+                                    } else {
+                                        for (const f of sortedFiles) {
+                                            if (!selectedIds.includes(f.id)) onToggleSelection(f.id);
+                                        }
+                                    }
+                                }}
+                                aria-label="Select all"
+                                className="h-4 w-4 shrink-0 rounded accent-app-accent cursor-pointer"
+                            />
+                        </div>
                         <div aria-hidden="true" />
                         <button onClick={() => onSortChange('name')} className="flex items-center gap-1 transition-colors hover:text-app-text">
                             {t('common.name')} <SortIcon field="name" />
@@ -383,6 +403,7 @@ export function FileExplorer({
                                         selectedIds={selectedIds}
                                         onFileClick={(e, clickedFile) => onFileClick(e, clickedFile, sortedFiles)}
                                         handleContextMenu={handleContextMenu}
+                                        onToggleSelection={selectionDisabled ? undefined : onToggleSelection}
                                         disableDrag={selectionDisabled}
                                     />
                                 </div>
@@ -432,6 +453,10 @@ export function FileExplorer({
                     } : undefined}
                     onProperties={onProperties ? () => {
                         onProperties(contextMenu.file);
+                        setContextMenu(null);
+                    } : undefined}
+                    onColor={onFolderColor ? () => {
+                        onFolderColor(contextMenu.file as unknown as TelegramFolder);
                         setContextMenu(null);
                     } : undefined}
                     folders={folders}

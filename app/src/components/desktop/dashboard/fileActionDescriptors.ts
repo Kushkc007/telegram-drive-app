@@ -16,8 +16,8 @@ export function describeFileActions(file: TelegramFile): FileActionDescriptor {
   return {
     isFolder,
     canShare: !isFolder,
-    canMove: !isFolder,
-    canRename: !isFolder,
+    canMove: true,
+    canRename: true,
     previewAction: isFolder
       ? 'open'
       : isMediaFile(file.name)

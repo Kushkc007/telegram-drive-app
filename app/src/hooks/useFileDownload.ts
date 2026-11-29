@@ -712,9 +712,18 @@ export function useFileDownload(
             });
             const prepared: DownloadItem[] = [];
             const batch: { passphrase?: string; declined?: boolean } = {};
+            const failed: string[] = [];
             for (const item of newItems) {
                 if (!isCurrent() || ownerRef.current !== actionOwnerId) throw new Error("ACCOUNT_CHANGED");
-                const credential = await prepareDesktopCredential(item.messageId, item.folderId, batch);
+                let credential;
+                try {
+                    credential = await prepareDesktopCredential(item.messageId, item.folderId, batch);
+                } catch (error) {
+                    // One unreadable file must not cancel the rest of the batch.
+                    failed.push(item.filename);
+                    console.error('[Download] Could not prepare', item.filename, error);
+                    continue;
+                }
                 requireCurrent();
                 if (credential) prepared.push({
                     ...item,
@@ -723,8 +732,15 @@ export function useFileDownload(
                 });
             }
             batch.passphrase = undefined;
+            if (prepared.length === 0) {
+                toast.error(i18n.t('operations.bulk_download_failed', { error: failed.join(', ') || i18n.t('common.operation_failed') }));
+                return;
+            }
             await enqueueDownloadItems(prepared);
             toast.info(i18n.t('transfer_copy.queued_downloads',{count:prepared.length}));
+            if (failed.length > 0) {
+                toast.warning(i18n.t('transfer_copy.download_failed', { name: failed[0] }));
+            }
         };
 
         const totalSize = files.reduce((sum, file) => sum + (file.size || 0), 0);

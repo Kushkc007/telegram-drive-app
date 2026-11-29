@@ -43,6 +43,12 @@ export async function desktopFixture(page: Page, options: {
   networkEnabled?: boolean;
   platform?: 'windows' | 'android';
   isTelevision?: boolean;
+  /** Folders listed in the recycle bin by `cmd_list_trashed_folders`. */
+  trashedFolders?: { folder_id: number; name: string; parent_id?: number | null; deleted_at?: number }[];
+  /** Extra folders returned by the folder scan, for nested-folder journeys. */
+  extraFolders?: { id: number; name: string; parent_id?: number | null; file_count?: number }[];
+  /** When set, permanent folder deletion reports a Telegram flood wait of this many seconds. */
+  folderPurgeFloodWaitSeconds?: number;
 } = {}) {
   await page.route(`http://localhost:${options.streamingPort ?? 14201}/**`, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>Offline sponsor fixture</p>' }));
   if (options.sponsorPort) await page.route(`http://localhost:${options.sponsorPort}/**`, route => route.fulfill({status:200,contentType:"text/html",body:"<!doctype html><p>Offline separate sponsor fixture</p>"}));
@@ -82,6 +88,8 @@ export async function desktopFixture(page: Page, options: {
       activeProxy: null as Record<string, unknown> | null,
       quotaSaveFails:false, weeklyQuota:Number(localStorage.getItem('desktop-e2e-weekly-quota') ?? 250 * 1024 ** 3),
       owner: '101', accountFailures: options.accountFailures ?? 0, holdFiles: options.holdFiles ?? false,
+      // Mutable folder list so nested-folder journeys can move folders.
+      folders: [{ id: 9, name: 'Photos', file_count: 1 }, ...(options.extraFolders ?? [])] as { id: number; name: string; parent_id?: number | null; file_count?: number }[],
       holdSupporter: options.holdSupporter ?? false, supporterState: options.simulateCheckout && localStorage.getItem('fixture-checkout') === 'completed' ? 'active' : options.supporterState ?? 'active',
       rejectReceiptAck: false, settleCheckout: false,
       supporterRefreshFails: options.supporterState === 'needs_refresh',
@@ -175,6 +183,11 @@ export async function desktopFixture(page: Page, options: {
             if (state.accountFailures-- > 0) throw new Error('ACCOUNT_UNAVAILABLE: Session temporarily busy');
             return state.owner;
           }
+          // Empty but valid library snapshot, so library controls render.
+          if (command === 'cmd_workspace_read' && options.searchJourney) {
+            if (args.ownerId !== state.owner) throw new Error('ACCOUNT_CHANGED');
+            return { ownerId: state.owner, files: [], collections: [], searches: [], scans: [], nextCursor: null };
+          }
           if (options.exerciseFolderMutations && ['cmd_create_folder', 'cmd_rename_folder', 'cmd_delete_folder', 'cmd_scan_folders', 'cmd_get_enriched_folders'].includes(command)) {
             if (args.ownerId != null && args.ownerId !== state.owner) throw new Error('ACCOUNT_CHANGED');
             const key = 'fixture-telegram-folders-' + state.owner;
@@ -189,7 +202,13 @@ export async function desktopFixture(page: Page, options: {
             sessionStorage.setItem(key, JSON.stringify(next));
             return command === 'cmd_create_folder' ? created : true;
           }
-          if (command === 'cmd_get_enriched_folders' || command === 'cmd_scan_folders') return [{ id: 9, name: 'Photos', file_count: 1 }];
+          if (command === 'cmd_get_enriched_folders' || command === 'cmd_scan_folders') return state.folders.map(folder => ({ ...folder }));
+          if (command === 'cmd_move_folder') {
+            const target = state.folders.find(folder => folder.id === args.folderId);
+            if (!target) return false;
+            if (args.newParentId == null) delete target.parent_id; else target.parent_id = args.newParentId;
+            return true;
+          }
           // Folder Sync: settings and mappings are kept by this fixture; the
           // plan a preview returns is a stand-in for the native planner.
           if (command === 'cmd_get_sync_settings') return state.sync.settings;
@@ -223,7 +242,8 @@ export async function desktopFixture(page: Page, options: {
               throw new Error('VAULT_LOCKED: Publication revoked');
             }
             if (state.holdFiles && owner === '101') await fileGate;
-            const files = [{ ...file(42, args.folderId, owner), ...(state.inventoryName ? { name: state.inventoryName } : {}) }];
+            const nested = (options.extraFolders ?? []).some(folder => folder.id === args.folderId);
+            const files = [{ ...file(nested ? 900 + args.folderId : 42, args.folderId, owner), ...(state.inventoryName ? { name: state.inventoryName } : {}) }];
             if (options.extraPhoto) files.push({...file(43,args.folderId,owner),name:'Holiday second photo.jpg'});
             if (options.rejectPdfStream) files.push({ ...file(78, args.folderId, owner), name: 'Unavailable.pdf', file_ext: 'pdf', mime_type: 'application/pdf', size: 200 * 1024 * 1024, type: 'document' });
             if (options.pdfBase64) files.push({ ...file(77, args.folderId, owner), name: 'Fixture report.pdf', mime_type: 'application/pdf', file_ext: 'pdf', type: 'document' });
@@ -325,6 +345,17 @@ export async function desktopFixture(page: Page, options: {
           if (command === 'cmd_get_api_settings') return { enabled: options.networkEnabled ?? false, running: options.networkEnabled ?? false, port: 14201,key_set:true,last_error:null };
           if (command === 'cmd_get_webdav_settings') return { enabled: options.networkEnabled ?? false, running: options.networkEnabled ?? false, port: 14202,supported:true,token_set:true,write_enabled:true,last_error:null };
           if (command === 'cmd_get_offline_cache_status') return { files: [], total_bytes: 0, max_bytes: 1_000_000_000 };
+          if (command === 'cmd_list_trashed_folders') return options.trashedFolders ?? [];
+          if (command === 'cmd_get_trash_stats') return { count: 0, total_size: 0 };
+          if (command === 'cmd_list_trash') return [];
+          if (command === 'cmd_purge_trashed_folders') {
+            // A parent folder is removed one Telegram channel per nested folder,
+            // so rate limiting is reported as a wait instead of a raw error.
+            if (options.folderPurgeFloodWaitSeconds) {
+              return { purged: [], floodWaitSeconds: options.folderPurgeFloodWaitSeconds, failed: false };
+            }
+            return { purged: args.folderIds, failed: false };
+          }
           if (command === 'cmd_get_installation_info') return { managedByPackageManager: options.packageManaged ?? false, packageManager: options.packageManaged ? 'pacman' : null };
           if (command === 'plugin:updater|check') return state.update ? { rid: 100, currentVersion: '3.9.0', version: '3.9.6', body: 'Reliability update' } : null;
           if (command === 'plugin:updater|download') {

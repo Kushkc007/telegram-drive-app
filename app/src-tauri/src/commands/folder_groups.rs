@@ -45,9 +45,10 @@ pub async fn cmd_get_enriched_folders(
 pub(crate) fn enriched_folders(conn: &sqlite::Connection) -> Result<Vec<FolderMetadata>, String> {
     {
         let query = "
-        SELECT fm.channel_id, fm.name, fm.username, fm.is_public, fm.display_order, fm.group_id, fm.parent_id 
+        SELECT fm.channel_id, fm.name, fm.username, fm.is_public, fm.display_order, fm.group_id, fm.parent_id, fa.color 
         FROM folder_metadata fm
         LEFT JOIN groups g ON fm.group_id = g.id
+        LEFT JOIN folder_appearance fa ON fm.channel_id = fa.folder_id
         WHERE fm.channel_id NOT IN (SELECT folder_id FROM folder_trash)
         ORDER BY 
             CASE WHEN fm.group_id IS NULL THEN 1 ELSE 0 END, 
@@ -77,6 +78,7 @@ pub(crate) fn enriched_folders(conn: &sqlite::Connection) -> Result<Vec<FolderMe
                 .flatten()
                 .map(|id| id as i32);
             let parent_id = stmt.read::<Option<i64>, _>("parent_id").ok().flatten();
+            let color = stmt.read::<Option<String>, _>("color").ok().flatten();
 
             folders.push(FolderMetadata {
                 id: channel_id,
@@ -86,6 +88,7 @@ pub(crate) fn enriched_folders(conn: &sqlite::Connection) -> Result<Vec<FolderMe
                 is_public,
                 group_id,
                 display_order,
+                color,
             });
         }
 

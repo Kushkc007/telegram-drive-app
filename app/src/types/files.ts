@@ -16,6 +16,7 @@ export interface TelegramFile {
   is_pinned?: boolean;
   last_opened_at?: number;
   offline_available?: boolean;
+  color?: string;
 }
 
 export type SmartView = 'recents' | 'favorites' | 'pinned' | 'offline' | 'large' | 'old' | 'duplicates';

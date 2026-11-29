@@ -5,6 +5,10 @@
 - Open **Use an existing Telegram channel** below **Create Folder** to see how to add a channel to your drive. Rename it in Telegram, for example from `Photos` to `Photos [TD]`, then select **Sync** in the desktop sidebar.
 - Use strict upload order to keep queued files in order across retries and restarts. If saved settings cannot be read, the app preserves the previous transfer policy and offers a retry.
 - **Extract All** downloads an archive once and continues extracting readable entries if one entry is damaged. Folder updates and transfers remain associated with their originating account when you reconnect or switch accounts.
+- Deleting a folder that contains nested folders from **Trash** deletes one Telegram channel per folder with a pause between requests, so a parent folder no longer trips `FLOOD_WAIT`. If Telegram still rate-limits the batch, the notice says how long to wait and the remaining folders stay in Trash for a later retry.
+- **Download** now works for folders as well as files. Downloading a folder queues every file inside it, including nested folders, from the home dashboard context menu, a folder's right-click menu and any selection that contains folders. Previously a folder download tried to fetch the folder itself and a selection of folder tiles queued nothing without a message.
+- A failed batch no longer disappears silently: files that cannot be prepared are reported and the remaining downloads still queue.
+- On the home dashboard, **My folders** keeps four tiles per row, each folder's context menu offers **Download Folder** and **Move Folder** (so a nested folder can be moved back out to the top level), and the **By file type** tiles open **Your library** filtered to that type across the whole drive instead of the storage summary.
 
 ### Network and recovery
 

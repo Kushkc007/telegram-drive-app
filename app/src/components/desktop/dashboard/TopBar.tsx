@@ -201,29 +201,31 @@ export function TopBar({
             <section className="space-y-3 border-b border-app-border-subtle px-4 pb-3 pt-4 md:px-6" aria-label={t('common.files')} onKeyDown={stopControlShortcuts}>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
-                        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1 text-xl font-semibold tracking-[-0.01em]">
-                            {(path && path.length > 0
-                                ? path
-                                : [{ id: null, name: currentFolderName }]
-                            ).map((crumb, index, list) => {
-                                const isLast = index === list.length - 1;
-                                return (
-                                    <span key={`${crumb.id ?? 'home'}-${index}`} className="flex min-w-0 items-center gap-1">
-                                        {index > 0 && <span className="shrink-0 text-app-text-tertiary" aria-hidden="true">/</span>}
-                                        <button
-                                            type="button"
-                                            onClick={() => { if (!isLast) onNavigatePath?.(crumb.id); }}
-                                            disabled={isLast}
-                                            aria-current={isLast ? 'page' : undefined}
-                                            title={crumb.name}
-                                            className={`max-w-[180px] truncate rounded px-0.5 text-start transition-colors ${isLast ? 'cursor-default text-app-text' : 'text-app-text-secondary hover:text-app-accent'}`}
-                                        >
-                                            {crumb.name}
-                                        </button>
-                                    </span>
-                                );
-                            })}
-                        </nav>
+                        <h1 className="truncate text-xl font-semibold tracking-[-0.01em] text-app-text" title={currentFolderName}>
+                            <nav aria-label="Breadcrumb" className="inline-flex min-w-0 flex-wrap items-center gap-1">
+                                {(path && path.length > 0
+                                    ? path
+                                    : [{ id: null, name: currentFolderName }]
+                                ).map((crumb, index, list) => {
+                                    const isLast = index === list.length - 1;
+                                    return (
+                                        <span key={`${crumb.id ?? 'home'}-${index}`} className="flex min-w-0 items-center gap-1">
+                                            {index > 0 && <span className="shrink-0 text-app-text-tertiary" aria-hidden="true">/</span>}
+                                            <button
+                                                type="button"
+                                                onClick={() => { if (!isLast) onNavigatePath?.(crumb.id); }}
+                                                disabled={isLast}
+                                                aria-current={isLast ? 'page' : undefined}
+                                                title={crumb.name}
+                                                className={`max-w-[180px] truncate rounded px-0.5 text-start transition-colors ${isLast ? 'cursor-default text-app-text' : 'text-app-text-secondary hover:text-app-accent'}`}
+                                            >
+                                                {crumb.name}
+                                            </button>
+                                        </span>
+                                    );
+                                })}
+                            </nav>
+                        </h1>
                         <p className="mt-1 text-metadata text-app-text-secondary">
                             {fileCount === undefined ? t(`common.${sortField}`) : `${t('workspace.result_count', { count: fileCount })} · ${folderCount ?? 0} ${t('common.folders')} · ${sortLabel}`}
                             <span className="ms-1" aria-hidden="true">{sortDirection === 'asc' ? '↑' : '↓'}</span>

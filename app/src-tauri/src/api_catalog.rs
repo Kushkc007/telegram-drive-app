@@ -245,6 +245,7 @@ pub async fn discover_folders(
                     username,
                     group_id: None,
                     display_order: 0,
+                    color: None,
                 });
             }
         }
@@ -295,6 +296,7 @@ pub async fn discover_folders(
                 username: channel.raw.username.clone(),
                 group_id: None,
                 display_order: 0,
+                color: None,
             });
         }
     }

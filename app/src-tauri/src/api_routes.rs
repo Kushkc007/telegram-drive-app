@@ -2196,6 +2196,7 @@ async fn api_empty_folders(
                 is_public: false,
                 group_id: None,
                 display_order: 0,
+                color: None,
             })
         })
         .collect();
