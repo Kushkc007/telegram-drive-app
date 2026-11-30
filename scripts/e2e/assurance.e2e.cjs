@@ -177,7 +177,6 @@ test('the Android publication guard inspects tracked files and every outgoing co
     fs.writeFileSync(path.join(directory, name), contents);
   };
   const review = path.join(directory, 'review.json');
-  const check = (...args) => run('check-android-publication.cjs', '--repo', directory, '--review-file', review, ...args);
 
   git('init', '--quiet', '--initial-branch=main');
   write('app/src/main.ts');

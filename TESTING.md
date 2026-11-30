@@ -1,6 +1,6 @@
 # End-to-end testing
 
-Behavioral regression testing uses E2E suites. New tests must exercise an application boundary and a meaningful user or service journey. Isolated function/component assertions, inline Rust unit modules, and Android JVM unit suites are retired. Historical review reports describe the checks available at the time; this document defines the current workflow.
+Behavioral regression testing uses E2E suites. New tests must exercise an application boundary and a meaningful user or service journey. Isolated function/component assertions and inline Rust unit modules are retired. Historical review reports describe the checks available at the time; this document defines the current workflow.
 
 Release-tool E2E checks use OpenSSL to create a temporary loopback TLS certificate. On Windows, Git for Windows can supply OpenSSL.
 
@@ -35,7 +35,7 @@ Individual suites:
 | Native | `cargo test --locked --manifest-path app/src-tauri/Cargo.toml --features native-e2e --test native_e2e` | Native child processes, real local storage, vault/envelope persistence and recovery drills, per-account folder layouts, sync planning and recorded results, resumable uploads, transfer retry policy, the redacted log file, private staging, download publication, and the loopback media, REST and WebDAV servers over real HTTP, using synthetic accounts and private temporary directories. |
 | Worker and application | `node --test scripts/e2e/supporter-token.e2e.mjs` | A supporter entitlement issued by the Worker in local workerd, verified by the application's own verifier in the native driver process. Uses a key pair generated for the run; needs both the Rust toolchain and `supporter-service` dependencies. |
 | Supporter service | `npm run test:e2e --prefix supporter-service` | Real HTTP requests to the production Worker in a local workerd runtime with migrated D1; only the external PayPal boundary is simulated. |
-| Release tools | `node scripts/e2e/assurance.e2e.cjs` | Shipped SBOM/checksum CLI processes, generated artifacts, independent checksum verification, invalid-input rejection, the dependency-baseline expiry check, the Android publication guard against real Git repositories, and mandatory route/chunk budget enforcement against generated bundle artifacts. |
+| Release tools | `node scripts/e2e/assurance.e2e.cjs` | Shipped SBOM/checksum CLI processes, generated artifacts, independent checksum verification, invalid-input rejection, the dependency-baseline expiry check and mandatory route/chunk budget enforcement against generated bundle artifacts. |
 
 `npm test` is an alias for `test:e2e` in both JavaScript projects. `visual:test` and `visual:update` remain browser tooling aliases. The native E2E driver is feature-gated and is excluded from normal application builds.
 
@@ -47,7 +47,6 @@ E2E-only describes behavioral tests. Keep the independent checks that catch inva
 node scripts/check-rust-formatting.cjs
 node scripts/check-test-policy.cjs
 node scripts/check-app-security.cjs
-node scripts/check-android-publication.cjs
 node scripts/check-baseline-expiry.cjs
 npm run build:verify --prefix app
 npm run i18n:check --prefix app
@@ -60,7 +59,7 @@ The dependency-assurance workflow remains mandatory for desktop publication. Rel
 
 ## Device and external-service acceptance
 
-`check-app-security.cjs` also fails when the REST routes and the published OpenAPI contract disagree, or when an updater endpoint is not HTTPS. `check-android-publication.cjs` inspects tracked files and every outgoing commit; run it before any push.
+`check-app-security.cjs` also fails when the REST routes and the published OpenAPI contract disagree, or when an updater endpoint is not HTTPS.
 
 ### Workspace paging and archive boundaries
 

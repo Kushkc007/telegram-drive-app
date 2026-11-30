@@ -6,22 +6,21 @@
 
 ### A local-first file workspace powered by your own Telegram account
 
-Organize, transfer, preview, stream, sync, and share the files you keep in Saved Messages and Telegram channels—on Windows, macOS, Linux, Android, and Google TV.
+Organize, transfer, preview, stream, sync, and share the files you keep in Saved Messages and Telegram channels—on Windows and macOS.
 
 > **Unofficial personal build.** This is not the official Telegram Drive release. The original
 > project and all credit belong to [caamer20/Telegram-Drive](https://github.com/caamer20/Telegram-Drive);
 > official signed builds are published there. See [Credits](#credits).
 
-
 [![Latest release](https://img.shields.io/github/v/release/caamer20/Telegram-Drive?display_name=tag&sort=semver)](https://github.com/caamer20/Telegram-Drive/releases/latest)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-blue)](https://github.com/caamer20/Telegram-Drive/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-blue)](https://github.com/caamer20/Telegram-Drive/releases)
 [![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/caamer20/Telegram-Drive/total?style=flat)](https://github.com/caamer20/Telegram-Drive/releases)
 [![Release](https://github.com/caamer20/Telegram-Drive/actions/workflows/release.yml/badge.svg)](https://github.com/caamer20/Telegram-Drive/actions/workflows/release.yml)
 [![oosmetrics](https://api.oosmetrics.com/api/v1/badge/achievement/ae8e5a6b-e815-4799-a408-4a59980cf9c8.svg)](https://oosmetrics.com/repo/caamer20/Telegram-Drive)
 [![oosmetrics](https://api.oosmetrics.com/api/v1/badge/achievement/029fb97b-a54a-4566-a1eb-aa1a5039065d.svg)](https://oosmetrics.com/repo/caamer20/Telegram-Drive)
 [![oosmetrics](https://api.oosmetrics.com/api/v1/badge/achievement/2aa6f3f9-fd8a-4523-bd73-6625ee6a948a.svg)](https://oosmetrics.com/repo/caamer20/Telegram-Drive)
 
-[Download for desktop](https://github.com/caamer20/Telegram-Drive/releases/latest) · [Download Android 4.1.3](https://github.com/caamer20/Telegram-Drive/releases/tag/Androidv4.1.3) · [Product website](https://telegram-drive.com/) · [Changelog](CHANGELOG.md)
+[Download for desktop](https://github.com/Kushkc007/telegram-drive-app/releases/latest) · [Product website](https://telegram-drive.com/) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -41,7 +40,6 @@ Telegram Drive turns Telegram's familiar file storage into a focused, desktop-st
 - [Folder Sync](#folder-sync-desktop)
 - [Encryption](#optional-client-side-encryption-beta-format-frozen)
 - [Privacy and security](#privacy-and-security)
-- [Android and Google TV](#android-and-google-tv-signed-apk)
 - [Documentation](#documentation)
 - [Build from source](#build-from-source)
 
@@ -49,7 +47,7 @@ Telegram Drive turns Telegram's familiar file storage into a focused, desktop-st
 
 | | |
 | --- | --- |
-| **Platforms** | Windows, macOS Intel, macOS Apple Silicon, Linux, Android, and Google TV |
+| **Platforms** | Windows, macOS Intel, macOS Apple Silicon |
 | **Storage model** | Saved Messages is the home location; Telegram channels can be presented as folders |
 | **Transfers** | Files, folders, drag and drop, remote URLs, durable queues, background operation, and retry controls |
 | **Media** | Image preview, PDF viewing, audio playback, video streaming, thumbnails, and archive tools |
@@ -60,20 +58,17 @@ Telegram Drive turns Telegram's familiar file storage into a focused, desktop-st
 
 ## Download and install
 
-Desktop **4.2.0** and Android / Google TV **4.1.3** use separate version lines. The desktop release does not update or include Android or Google TV. Downloads are listed below.
-
 | Platform | Download | Notes |
 | --- | --- | --- |
-| **Windows x64** | [Installer](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.0/Telegram.Drive_4.2.0_x64-setup.exe) | Includes the required Microsoft Visual C++ runtime setup |
-| **macOS — Apple Silicon** | [DMG](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.0/Telegram.Drive_4.2.0_aarch64.dmg) | For M-series Macs |
-| **macOS — Intel** | [DMG](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.0/Telegram.Drive_4.2.0_x64.dmg) | For Intel-based Macs |
-| **Linux x64** | [AppImage](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.0/Telegram.Drive_4.2.0_amd64.AppImage) · [Debian](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.0/Telegram.Drive_4.2.0_amd64.deb) · [RPM](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.0/Telegram.Drive-4.2.0-1.x86_64.rpm) · [Arch](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.0/telegram-drive-bin-4.2.0-1-x86_64.pkg.tar.zst) | Choose your distribution; Arch updates remain managed by pacman |
-| **Android phones and tablets** | [Signed universal APK](https://github.com/caamer20/Telegram-Drive/releases/download/Androidv4.1.3/Telegram-Drive-v4.1.3-android-universal.apk) | Android 7.0 or newer; supports ARM64, ARMv7, x86, and x86_64 |
-| **Android TV / Google TV** | [Signed TV-compatible APK](https://github.com/caamer20/Telegram-Drive/releases/download/Androidv4.1.3/Telegram-Drive-v4.1.3-android-universal.apk) | The same universal package includes the TV launcher and remote navigation |
+| **Windows x64** | [Installer](https://github.com/Kushkc007/telegram-drive-app/releases/download/v4.2.0/TelegramDrive-4.2.0-WINDOWS-setup.exe) | Installs to the usual Programs folder |
+| **macOS — Apple Silicon** | [Zip](https://github.com/Kushkc007/telegram-drive-app/releases/download/v4.2.0/TelegramDrive-4.2.0-MAC-apple-silicon.zip) | Unzip and move `Telegram Drive.app` to Applications |
+| **macOS — Intel** | [Tar.gz](https://github.com/Kushkc007/telegram-drive-app/releases/download/v4.2.0/TelegramDrive-4.2.0-MAC-intel.tar.gz) | For Intel-based Macs |
 
-The new desktop workspace adds collections, saved searches, a media timeline, Continue Watching, offline trip packs, transfer activity, storage controls, cleanup, and sync previews. Android 4.1.3 is available for phones, tablets, and TV. Install the signed APK over your existing app to preserve its data and activation.
+The macOS builds are ad-hoc signed, so the first launch needs **right-click → Open**, or:
 
-Desktop release assets also include updater/signature sidecars where applicable. Download installers only from this repository's GitHub Releases page. See the [Linux packaging and rendering guide](Docs/LINUX_PACKAGING.md) for Arch installation, updater ownership, diagnostics, and AppImage safe mode.
+```bash
+xattr -dr com.apple.quarantine "/Applications/Telegram Drive.app"
+```
 
 ## First-time setup
 
@@ -133,7 +128,6 @@ The application caps a Telegram object at exactly **2,000,000,000 bytes**. Encry
 - Built-in PDF viewer and audio player.
 - Video playback with seeking, HLS/fMP4 streaming, remuxing/transcoding fallbacks, and cache recovery for supported plaintext media.
 - Desktop MP4/M4V/MOV uploads in Media mode attach a locally generated JPEG preview and video dimensions/duration. Windows uses its native media decoder first; macOS/Linux need FFmpeg. If decoding is unavailable, choose File mode. Original video bytes are preserved; immediate streaming requires early MP4 metadata.
-- Native Android playback with system media controls, resume, subtitle/audio-track selection, playback speed, and Picture-in-Picture where supported.
 - ZIP, RAR, and 7z archive browsing and extraction, including extraction back into Telegram Drive where the platform supports it.
 - Offline preview-cache controls for recently viewed standard files.
 - Recorded plain previews, thumbnails and ready offline copies from 3.9.x retain external opening after an update. The first open verifies and registers each private cache file; arbitrary files and edited copies remain refused.
@@ -161,7 +155,6 @@ Some media depends on operating-system codec support or FFmpeg. Supported protec
 - SOCKS5 and HTTP/HTTPS proxy routing with proxy credentials stored in the operating system's secure credential manager.
 - Configurable VPN-oriented timeouts, retries, keep-alive behavior, polling, bandwidth, transfer chunk size, and archive limits.
 - Signed desktop updates on supported self-updating packages; pacman-managed Arch installs open the verified release for package-manager updates.
-- Android share-sheet intake, foreground transfers, and native downloaded-file publication.
 
 ## Screenshots
 
@@ -173,11 +166,8 @@ Screenshots show representative workflows; small details may change between rele
 | --- | --- |
 | ![Telegram Drive desktop folder list](Docs/assets/folders.webp) | ![Telegram Drive desktop video player](Docs/assets/video.webp) |
 
-### Android
-
 | Files | Transfer queue |
 | --- | --- |
-| ![Telegram Drive Android file list](Docs/assets/android-folders.webp) | ![Telegram Drive Android transfer queue](Docs/assets/android-transfers.webp) |
 
 Additional desktop and mobile captures are available in the [`screenshots`](screenshots/) directory.
 
@@ -232,7 +222,6 @@ TDENC2-protected audio, video, and PDF content can stream in supported in-app vi
 
 ## Privacy and security
 
-- The Telegram API ID and application state are stored locally. The API hash is kept separately in the desktop operating-system credential manager or Android Keystore; legacy plaintext values are removed only after secure migration succeeds.
 - Telegram session data, settings, transfer state, sync metadata, encryption registry data, and vault material are stored locally in the application's data directories.
 - Standard uploads send ordinary file content to Telegram. TDENC2 uploads send ciphertext, although Telegram can still observe transport/account metadata such as ciphertext size, time, account, and destination channel.
 - The project does not operate a separate file-relay service.
@@ -262,8 +251,6 @@ Locale selection and formatting are production-supported. Authentication, encryp
 
 ## Optional $5 lifetime ad-free supporter license
 
-Every Telegram Drive feature is available to non-paying users. Supported desktop and Android builds offer an optional **$5.00 USD Lifetime Ad-Free Supporter License** that removes sponsor placements on up to three supported Windows, macOS, Linux, or Android devices in total after one verified PayPal payment.
-
 - It is a one-time purchase, **not a subscription**.
 - Existing purchasers are not required to pay again after normal application updates.
 - Active and offline-grace entitlements keep sponsor placements hidden.
@@ -273,29 +260,6 @@ Every Telegram Drive feature is available to non-paying users. Supported desktop
 
 > [!WARNING]
 > Save the recovery code shown after activation. Payment alone does not bypass verification. Refunds are not automatic or guaranteed except where required by law. A refund, payment reversal, chargeback, or upheld dispute revokes the associated ad-free entitlement. Read the [Supporter Terms](SUPPORTER_TERMS.md) before paying.
-
-## Android and Google TV (signed APK)
-
-The Android build is currently distributed separately from the desktop release as a signed sideload release. It is not available through Google Play.
-
-1. Open the [Android / Android TV 4.1.3 release](https://github.com/caamer20/Telegram-Drive/releases/tag/Androidv4.1.3).
-2. Download the signed universal Android APK listed in that release.
-3. On Android, allow **Install unknown apps** for the browser or file manager you used.
-4. Open the APK and choose **Install**.
-5. Enter your own Telegram API ID and API hash on first launch.
-
-Android requirements and notes:
-
-- Android 7.0 / API 24 or newer.
-- One signed APK supports phones, tablets, Android TV, and Google TV.
-- Google TV users can transfer the APK to the television or install it with ADB:
-
-  ```bash
-  adb install -r Telegram-Drive-v4.1.3-android-universal.apk
-  ```
-
-- Android validates the package signature during installation. Future compatible updates must use the same signing identity.
-- Release maintainers should follow the [Android and Google TV release runbook](Docs/ANDROID_SIDELOAD_RELEASE.md).
 
 ## Local REST API and WebDAV
 
@@ -333,7 +297,6 @@ Do not expose these ports to a LAN or the internet. See the [REST API endpoint r
 | [Supporter license invariants](SUPPORTER_LICENSE_INVARIANTS.md) | Protected $5 lifetime-license compatibility contract and required verification |
 | [Supporter service operations](SUPPORTER_SERVICE.md) | Worker, PayPal, D1, secure configuration, and release checks |
 | [Supporter backup and recovery](SUPPORTER_BACKUP_RECOVERY.md) | D1 backup provisioning, restore drills, and production recovery |
-| [Android and Google TV release runbook](Docs/ANDROID_SIDELOAD_RELEASE.md) | Signing, packaging, acceptance, and sideload-release checks |
 | [Desktop code signing](Docs/CODE_SIGNING.md) | macOS notarization and Windows Authenticode settings, and first-signed-release acceptance |
 
 ## Build from source
@@ -430,8 +393,6 @@ Telegram Drive is not affiliated with Telegram FZ-LLC. Use the application respo
 </div>
 
 ### TV field navigation
-
-With TV directional navigation, arrows edit a focused native field. After finishing an edit (or closing a native select picker), press Escape to return that field to directional navigation; the next arrow moves focus to another control. Enter resumes editing. A second Escape while already in navigation mode keeps the normal dialog-close behavior. Browser Escape is verified; physical Google TV Back event delivery and remote acceptance remain unrun.
 
 ## Credits
 
