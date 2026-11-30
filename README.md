@@ -7,8 +7,7 @@ sync and sharing. Nothing is stored on anyone else's server.
 
 ![Telegram Drive home](Docs/screenshots/app-1.png)
 
-**Windows** installer · **macOS** Apple Silicon zip · **macOS** Intel tar.gz
-Version **4.2.0** — [download the latest release](https://github.com/Kushkc007/telegram-drive-app/releases/latest)
+**Windows** installer · version **4.2.0** — [download the latest release](https://github.com/Kushkc007/telegram-drive-app/releases/latest)
 
 ---
 
@@ -67,14 +66,10 @@ on the folder and download workflow. Everything below was added or fixed here:
 | Platform | Download | Notes |
 | --- | --- | --- |
 | **Windows x64** | [Installer](https://github.com/Kushkc007/telegram-drive-app/releases/download/v4.2.0/TelegramDrive-4.2.0-WINDOWS-setup.exe) | Installs to the usual Programs folder |
-| **macOS — Apple Silicon** | [Zip](https://github.com/Kushkc007/telegram-drive-app/releases/download/v4.2.0/TelegramDrive-4.2.0-MAC-apple-silicon.zip) | Unzip and move `Telegram Drive.app` to Applications |
-| **macOS — Intel** | [Tar.gz](https://github.com/Kushkc007/telegram-drive-app/releases/download/v4.2.0/TelegramDrive-4.2.0-MAC-intel.tar.gz) | For Intel-based Macs |
 
-The macOS builds are ad-hoc signed, so the first launch needs **right-click → Open**, or:
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/Telegram Drive.app"
-```
+macOS builds are produced locally on a Mac from the same source (see
+[Build from source](#build-from-source)); the release page carries the Windows
+installer only.
 
 ## First-time setup
 
@@ -102,8 +97,15 @@ the local tree is untouched.
 ```bash
 cd app
 npm ci
-npm run build          # frontend
-npm run tauri build    # desktop bundles for the host platform
+npm run tauri build -- --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
+
+The command bundles the host platform: a Windows installer on Windows, and an
+`.app` plus dmg on macOS. macOS builds are ad-hoc signed, so the first launch on
+another Mac needs right-click → Open, or:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Telegram Drive.app"
 ```
 
 Requirements: Node 20+, Rust stable, and the Tauri prerequisites for your
