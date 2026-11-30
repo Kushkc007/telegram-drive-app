@@ -1,10 +1,11 @@
 import i18n from '../../../i18n';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, RotateCcw, Download, Upload, Trash2, HardDrive, Globe, Key, Copy, Check, RefreshCw, FolderArchive, Shield, Zap, Activity, Gauge, Wifi, ChevronDown, Link, Sparkles, Info, Monitor, Loader2, Languages, Play, Palette, Tag, Search, Bug, Database, FolderSync } from 'lucide-react';
+import { X, RotateCcw, Download, Upload, Trash2, HardDrive, Globe, Key, Copy, Check, RefreshCw, FolderArchive, Shield, Zap, Activity, Gauge, Wifi, ChevronDown, Link, Sparkles, Info, Monitor, Loader2, Languages, Play, Palette, Tag, Search, Bug, Database, FolderSync, FolderTree } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
 import { useSupporter } from '../../../context/SupporterContext';
+import { backupFolderLayout, restoreFolderLayout } from '../../../services/folderLayoutSync';
 import { useSettings } from '../../../context/SettingsContext';
 import { useConfirm } from '../../../context/ConfirmContext';
 import { useTranslation } from 'react-i18next';
@@ -72,6 +73,7 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
     const { reducedMotion, transition } = useMotionPolicy();
     const { t } = useTranslation();
     const { status: supporterStatus } = useSupporter();
+    const [layoutBackupBusy, setLayoutBackupBusy] = useState(false);
     const tabLabel = (tab: SettingsTab) => tab === 'license'
         ? t(supporterStatus.ad_free ? 'supporter_license.purchased_title' : 'supporter_license.nav_title')
         : t(`settings.tab_${tab}`);
@@ -814,6 +816,46 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
                                 <h3 className="flex items-center gap-2"><Zap className="h-3.5 w-3.5" aria-hidden="true" />{t('settings.performance_mode')}</h3>
                                 <SettingsRow icon={<Zap className="h-4 w-4 text-telegram-subtext" />} title={t('settings.performance_mode')} description={t('settings.performance_mode_desc')} control={<SettingsToggle checked={settings.performanceMode} label={t('settings.performance_mode')} onChange={() => updateSetting('performanceMode', !settings.performanceMode)} />} />
                                 <SettingsRow icon={<Monitor className="h-4 w-4 text-telegram-subtext" />} title={t('settings.linux_rendering_fix')} description={t('settings.linux_rendering_desc')} control={<SettingsToggle checked={settings.linuxRenderingFix} label={t('settings.linux_rendering_fix')} onChange={() => { updateSetting('linuxRenderingFix', !settings.linuxRenderingFix); toast.info(t('settings.restart_app_toast'), { duration: 5000 }); }} />} />
+                            </section>
+                            {/* Folder layout backup Section */}
+                            <section className="settings-group" aria-labelledby="desktop-folder-layout-backup">
+                                <h3 id="desktop-folder-layout-backup" className="text-xs font-semibold text-telegram-subtext uppercase tracking-wider flex items-center gap-2">
+                                    <FolderTree className="w-3.5 h-3.5" />
+                                    Folder layout backup
+                                </h3>
+                                <p className="px-1 pb-2 text-xs text-telegram-subtext">
+                                    Folder channels already live in Telegram. Their parents, order and groups are stored on this device, so this copy lets another device rebuild the same tree. It is saved in your own Saved Messages.
+                                </p>
+                                <div className="flex flex-wrap gap-2 px-1">
+                                    <button
+                                        type="button"
+                                        className="rounded-lg bg-telegram-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                                        disabled={layoutBackupBusy}
+                                        onClick={() => {
+                                            setLayoutBackupBusy(true);
+                                            void backupFolderLayout()
+                                                .then(() => toast.success('Folder layout saved to your Saved Messages.'))
+                                                .catch(error => toast.error(`Folder layout was not saved: ${String(error)}`))
+                                                .finally(() => setLayoutBackupBusy(false));
+                                        }}
+                                    >
+                                        Back up layout
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="rounded-lg border border-telegram-border px-3 py-2 text-xs font-semibold text-telegram-text disabled:opacity-60"
+                                        disabled={layoutBackupBusy}
+                                        onClick={() => {
+                                            setLayoutBackupBusy(true);
+                                            void restoreFolderLayout()
+                                                .then(count => toast.success(`Folder layout restored for ${count} folders.`))
+                                                .catch(error => toast.error(`Folder layout was not restored: ${String(error)}`))
+                                                .finally(() => setLayoutBackupBusy(false));
+                                        }}
+                                    >
+                                        Restore layout
+                                    </button>
+                                </div>
                             </section>
                             {/* Transfers Section */}
                             <section className="settings-group">

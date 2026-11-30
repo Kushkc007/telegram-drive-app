@@ -1,18 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { desktopFixture } from './desktop-fixture';
 
-// Android-only presentation layer: touch shell, 3 cards per row, bottom sheet.
-// The desktop journeys keep the sidebar layout, so these assertions are
-// platform specific.
+// Android presentation layer: colour cards, safe-area header, bottom tabs.
+// Desktop keeps the sidebar tree, so these assertions are platform specific.
 
 async function ready(page: Page) {
   await page.goto('/');
-  // Android renders the touch shell instead of the desktop sidebar/toolbars.
   await expect(page.getByTestId('android-shell')).toBeVisible({ timeout: 30_000 });
 }
 
-/** Counts tiles sharing the first row: the phone layout must show 3. */
-async function tilesPerRow(tiles: Locator) {
+async function perFirstRow(tiles: Locator) {
   const boxes = await tiles.evaluateAll(elements => elements.map(element => {
     const rect = element.getBoundingClientRect();
     return { top: Math.round(rect.top) };
@@ -25,7 +22,7 @@ async function tilesPerRow(tiles: Locator) {
   };
 }
 
-test('the Android build uses bottom tabs, no sidebar and three cards per row', async ({ page }) => {
+test('the Android home shows three cards per row with search only on home', async ({ page }) => {
   await desktopFixture(page, { platform: 'android' });
   await ready(page);
 
@@ -33,61 +30,61 @@ test('the Android build uses bottom tabs, no sidebar and three cards per row', a
   for (const label of ['Home', 'Drive', 'Vault', 'Settings']) {
     await expect(nav.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
-  // The desktop sidebar and toolbar must not be rendered on Android.
+  // No desktop chrome on Android.
   await expect(page.getByRole('complementary')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Collapse Sidebar' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'New folder', exact: true })).toHaveCount(0);
 
-  const typeTiles = page.getByTestId('android-type-grid').locator('> button');
-  await expect(typeTiles.first()).toBeVisible();
-  const types = await tilesPerRow(typeTiles);
-  expect(types.total).toBe(5);
-  expect(types.perFirstRow).toBe(3);
-  expect(types.rows).toBe(2);
+  // Search lives on the home page only.
+  await expect(page.getByRole('searchbox')).toBeVisible();
 
-  const quickTiles = page.getByTestId('android-quick-grid').locator('> button');
-  expect((await tilesPerRow(quickTiles)).perFirstRow).toBe(3);
+  const categories = page.getByTestId('android-type-grid').locator('> button');
+  const layout = await perFirstRow(categories);
+  expect(layout.total).toBeGreaterThanOrEqual(6);
+  expect(layout.perFirstRow).toBe(3);
+  expect(layout.rows).toBeGreaterThanOrEqual(2);
 
-  // Trash and Shared share the bottom two-column panel.
-  const bottom = page.getByTestId('android-bottom-tiles');
-  await expect(bottom.getByRole('button', { name: /Trash/ })).toBeVisible();
-  await expect(bottom.getByRole('button', { name: /Shared/ })).toBeVisible();
+  // Trash and Shared are quick-access chips, not a separate panel.
+  const quick = page.getByTestId('android-quick-grid');
+  await expect(quick.getByRole('button', { name: /Trash/ })).toBeVisible();
+  await expect(quick.getByRole('button', { name: /Shared/ })).toBeVisible();
 
-  // Home has no folder grid on Android; folders live on the Drive tab.
-  await expect(page.getByTestId('android-folder-grid')).toHaveCount(0);
+  // Uploads are available from home at the parent level.
+  const shell = page.getByTestId('android-shell');
+  await expect(shell.getByRole('button', { name: 'Upload file', exact: true })).toBeVisible();
+  await expect(shell.getByRole('button', { name: 'Upload folder', exact: true })).toBeVisible();
+
+  // Leaving home drops the search field.
+  await nav.getByRole('button', { name: 'Drive', exact: true }).click();
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
 });
 
-test('the Android Drive tab lists folders with touch actions and upload controls', async ({ page }) => {
+test('the Android Drive root lists folders plus Saved Messages, not loose files', async ({ page }) => {
   await desktopFixture(page, { platform: 'android' });
   await ready(page);
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Drive', exact: true }).click();
 
-  // Upload works at the current level, and a new folder can be created here.
-  await expect(page.getByRole('button', { name: 'File', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Folder', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible();
-
-  // Walk back to the drive root through the breadcrumb (no sidebar on phones).
   const upButton = page.getByRole('button', { name: 'Up one folder' });
   const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
   await breadcrumb.getByRole('button', { name: 'Home', exact: true }).click();
-  await expect(breadcrumb.getByRole('button', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'location');
-  await expect(upButton).toBeDisabled();
 
-  const folderTiles = page.getByTestId('android-folder-grid').locator('> button');
-  await expect(folderTiles.first()).toBeVisible();
-  await expect(folderTiles.first()).toContainText('Photos');
-  expect((await tilesPerRow(folderTiles)).perFirstRow).toBeGreaterThanOrEqual(1);
+  const folders = page.getByTestId('android-folder-grid').locator('> button');
+  await expect(folders.first()).toBeVisible();
 
-  // Tapping a folder selects it and shows the same actions as the desktop menu.
-  await folderTiles.first().click();
+  // The root files are reachable through their own Saved Messages entry.
+  const savedMessages = folders.filter({ hasText: 'Saved Messages' });
+  await expect(savedMessages).toHaveCount(1);
+  await expect(folders.filter({ hasText: 'Photos' })).toHaveCount(1);
+
+  // A folder keeps the same touch actions as the desktop context menu.
+  const photos = folders.filter({ hasText: 'Photos' }).first();
+  await photos.click();
   for (const label of ['Open', 'Download', 'Move', 'Copy', 'Share', 'Rename', 'Colour', 'Info', 'Delete']) {
     await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
 
-  // Press and hold opens the bottom sheet instead of a right-click menu.
-  const box = await folderTiles.first().boundingBox();
+  // Press and hold opens the bottom sheet.
+  const box = await photos.boundingBox();
   expect(box).not.toBeNull();
   if (box) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -99,4 +96,22 @@ test('the Android Drive tab lists folders with touch actions and upload controls
     await sheet.getByRole('button', { name: 'Open', exact: true }).click();
     await expect(sheet).toHaveCount(0);
   }
+
+  // Inside a folder the files are listed and the breadcrumb goes back.
+  await expect(breadcrumb.getByRole('button', { name: 'Photos', exact: true })).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible();
+  await upButton.click();
+  await expect(breadcrumb.getByRole('button', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByTestId('android-folder-grid')).toBeVisible();
+});
+
+test('the Android Settings tab is a phone list instead of the desktop modal', async ({ page }) => {
+  await desktopFixture(page, { platform: 'android' });
+  await ready(page);
+
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Back up folder layout/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Restore folder layout/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Sign out/ })).toBeVisible();
 });

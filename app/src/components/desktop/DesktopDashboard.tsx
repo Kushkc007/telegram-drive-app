@@ -22,6 +22,7 @@ import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 
 import { TelegramFile, BandwidthStats, type SmartView, type StorageInsightResult, type DriveStats, type TelegramFolder, type TrashStats, type SharedFolderInfo } from '../../types';
 import { tempDir } from '@tauri-apps/api/path';
+import { scheduleLayoutBackup, autoRestoreFolderLayout, backupFolderLayout, restoreFolderLayout } from '../../services/folderLayoutSync';
 import { formatBytes, isMediaFile, isPdfFile, isArchiveFile, isImageFile, copyToClipboard, sanitizeFilename, isAndroidPlatform } from '../../utils';
 
 // Components
@@ -77,6 +78,7 @@ const LazyHomeDashboard = lazy(() => import('./dashboard/HomeDashboard').then(mo
 const LazyAndroidShell = lazy(() => import('../android/AndroidLayout').then(module => ({ default: module.AndroidShell })));
 const LazyAndroidHomePage = lazy(() => import('../android/AndroidLayout').then(module => ({ default: module.AndroidHomePage })));
 const LazyAndroidDrivePage = lazy(() => import('../android/AndroidLayout').then(module => ({ default: module.AndroidDrivePage })));
+const LazyAndroidSettingsPage = lazy(() => import('../android/AndroidLayout').then(module => ({ default: module.AndroidSettingsPage })));
 type AndroidTab = import('../android/AndroidLayout').AndroidTab;
 const LazyTrashView = lazy(() => import('./dashboard/TrashView').then(module => ({ default: module.TrashView })));
 const LazyStorageStatsModal = lazy(() => import('./dashboard/StorageStatsModal').then(module => ({ default: module.StorageStatsModal })));
@@ -242,6 +244,8 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     // storage statistics, custom background, copy-to-folder and properties.
     const [showHome, setShowHome] = useState(true);
     const [androidTab, setAndroidTab] = useState<AndroidTab>('home');
+    // Root files are Saved Messages: the Drive root lists folders only.
+    const [androidSavedMessagesView, setAndroidSavedMessagesView] = useState(false);
 
     useEffect(() => {
         if (activeFolderId !== null) {
@@ -408,6 +412,20 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const isCrossFolderView = activeSmartView !== null
         || searchFilters.scope === 'all';
     useEffect(() => { if (isCrossFolderView) setSelectedIds([]); }, [isCrossFolderView]);
+
+    // A new device has folder channels but no parent links: rebuild them from
+    // the snapshot this account saved in its own Saved Messages.
+    useEffect(() => {
+        if (!folders.length) return;
+        let cancelled = false;
+        void autoRestoreFolderLayout().then(restored => {
+            if (cancelled || !restored) return;
+            void refreshFolders();
+            void queryClient.invalidateQueries({ queryKey: ['folders'] });
+            toast.success(`Restored the folder layout for ${restored} folders.`);
+        });
+        return () => { cancelled = true; };
+    }, [folders.length, queryClient, refreshFolders]);
 
     const folderAggregates = useMemo(() => {
         const children = new Map<number, number[]>();
@@ -688,6 +706,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             void queryClient.invalidateQueries({ queryKey: ['driveStats'] });
             await refreshFolders();
             setHomeSelectedIds([]);
+            scheduleLayoutBackup();
             toast.success(targetFolderId === null ? `“${folder.name}” is now a top-level folder.` : `“${folder.name}” was moved.`);
         } catch (error) {
             toast.error(`Failed to move folder: ${String(error)}`);
@@ -1323,7 +1342,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
 
     const previewNeighbors = previewNeighborFiles();
 
-    // ---- Android only: touch shell (bottom tabs, 3-per-row cards, bottom sheet) ----
+    // ---- Android only: touch shell (bottom tabs, colourful cards, bottom sheet) ----
     const androidDriveFolders = folders.filter(folder => (folder.parent_id ?? null) === activeFolderId);
     const { data: androidTrashStats } = useQuery<TrashStats>({
         queryKey: ['trashStats'],
@@ -1380,23 +1399,41 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         />
     );
 
+    // Root files live in Saved Messages; the Drive root therefore lists folders
+    // only and opens those files through their own entry.
+    const androidShowFiles = activeFolderId !== null || androidSavedMessagesView;
+    const androidBreadcrumb = androidSavedMessagesView && activeFolderId === null
+        ? [{ id: null, name: 'Home' }, { id: null, name: 'Saved Messages' }]
+        : breadcrumbPath;
+    const androidFolderActions = {
+        onOpen: (folder: TelegramFolder) => { setShowHome(false); setShowTrash(false); setActiveSmartView(null); setAndroidSavedMessagesView(false); setActiveFolderId(folder.id); },
+        onDownload: (folder: TelegramFolder) => void downloadFolders([folder.id]),
+        onMove: (folder: TelegramFolder) => setFolderMoveTarget({ id: folder.id, name: folder.name }),
+        onCopy: (folder: TelegramFolder) => setFolderCopySource({ id: folder.id, name: folder.name }),
+        onRename: (folder: TelegramFolder) => setRenameFolder({ id: folder.id, name: folder.name }),
+        onColor: (folder: TelegramFolder) => setColorTargetFolder(folder),
+        onShare: (folder: TelegramFolder) => {
+            void handleExportFolderInvite(folder.id)
+                .then(info => copyToClipboard(info.link))
+                .then(() => toast.success(t('common.operation_succeeded')))
+                .catch(() => toast.error(t('common.operation_failed')));
+        },
+        onProperties: (folder: TelegramFolder) => setPropertiesTarget({ ...(folder as unknown as TelegramFile), type: 'folder' }),
+        onDelete: (folder: TelegramFolder) => void handleFileOrFolderDelete({ ...(folder as unknown as TelegramFile), type: 'folder' }),
+    };
+
     const androidShellContent = (
-        <Suspense fallback={<div className="flex h-full items-center justify-center bg-app-canvas"><div className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent border-app-accent" /></div>}>
+        <Suspense fallback={<div className="flex h-full items-center justify-center bg-[#0b0a14]"><div className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent border-fuchsia-400" /></div>}>
             <LazyAndroidShell
                 tab={androidTab}
                 onTabChange={(next) => {
                     if (next === 'vault') { setShowVault(true); return; }
-                    if (next === 'settings') { setShowSettings(true); return; }
                     setAndroidTab(next);
                     setShowTrash(false);
+                    setAndroidSavedMessagesView(false);
                     if (next === 'home') { setShowHome(true); setActiveSmartView(null); setActiveFolderId(null); }
                     if (next === 'drive') { setShowHome(false); setActiveSmartView(null); }
                 }}
-                searchTerm={searchTerm}
-                onSearchChange={setSearchTerm}
-                searchHint={t('common.search_placeholder')}
-                onSync={() => void handleManualSync()}
-                isSyncing={isSyncing}
             >
                 {showTrash ? (
                     <LazyTrashView
@@ -1409,8 +1446,15 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                         trashStats={androidTrashStats}
                         sharedCount={androidSharedFolders?.length ?? 0}
                         folderCount={folders.length}
+                        userName={undefined}
+                        searchTerm={searchTerm}
+                        onSearchChange={setSearchTerm}
+                        searchHint={t('common.search_placeholder')}
+                        onSync={() => void handleManualSync()}
+                        isSyncing={isSyncing}
                         onFileTypeClick={(type) => {
                             setShowHome(false); setShowTrash(false); setActiveFolderId(null); setActiveSmartView(null);
+                            setAndroidSavedMessagesView(false);
                             setSearchFilters({ ...DEFAULT_SEARCH_FILTERS, scope: 'all', type });
                         }}
                         onSmartViewClick={(view) => {
@@ -1420,7 +1464,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                         onStorageStatsClick={() => setShowStorageStats(true)}
                         onSharedClick={() => {
                             setAndroidTab('drive'); setShowHome(false); setShowTrash(false);
-                            setActiveSmartView(null); setActiveFolderId(null);
+                            setActiveSmartView(null); setActiveFolderId(null); setAndroidSavedMessagesView(false);
                         }}
                         onUploadFile={handleManualUpload}
                         onUploadFolder={handleFolderUpload}
@@ -1428,7 +1472,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 ) : androidTab === 'drive' ? (
                     <LazyAndroidDrivePage
                         folders={androidDriveFolders}
-                        breadcrumb={breadcrumbPath}
+                        breadcrumb={androidBreadcrumb}
                         totals={(folder) => {
                             const agg = folderAggregates.get(folder.id);
                             return { files: agg?.files ?? 0, size: agg?.size ?? 0 };
@@ -1436,29 +1480,37 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                         onCreateFolder={() => setCreateFolderRequest(value => value + 1)}
                         onUploadFile={handleManualUpload}
                         onUploadFolder={handleFolderUpload}
-                        trashActive={false}
+                        actions={androidFolderActions}
+                        showFiles={androidShowFiles}
+                        savedMessagesCount={activeFolderId === null ? displayedFiles.length : 0}
+                        onOpenSavedMessages={() => { setShowHome(false); setShowTrash(false); setActiveSmartView(null); setActiveFolderId(null); setAndroidSavedMessagesView(true); }}
                         onNavigate={(folderId) => {
-                            setShowHome(false); setShowTrash(false); setActiveSmartView(null); setActiveFolderId(folderId);
-                        }}
-                        actions={{
-                            onOpen: (folder) => { setShowHome(false); setShowTrash(false); setActiveSmartView(null); setActiveFolderId(folder.id); },
-                            onDownload: (folder) => void downloadFolders([folder.id]),
-                            onMove: (folder) => setFolderMoveTarget({ id: folder.id, name: folder.name }),
-                            onCopy: (folder) => setFolderCopySource({ id: folder.id, name: folder.name }),
-                            onRename: (folder) => setRenameFolder({ id: folder.id, name: folder.name }),
-                            onColor: (folder) => setColorTargetFolder(folder),
-                            onShare: (folder) => {
-                                void handleExportFolderInvite(folder.id)
-                                    .then(info => copyToClipboard(info.link))
-                                    .then(() => toast.success(t('common.operation_succeeded')))
-                                    .catch(() => toast.error(t('common.operation_failed')));
-                            },
-                            onProperties: (folder) => setPropertiesTarget({ ...(folder as unknown as TelegramFile), type: 'folder' }),
-                            onDelete: (folder) => void handleFileOrFolderDelete({ ...(folder as unknown as TelegramFile), type: 'folder' }),
+                            setShowHome(false); setShowTrash(false); setActiveSmartView(null);
+                            setAndroidSavedMessagesView(false);
+                            setActiveFolderId(folderId);
                         }}
                         filesNode={androidFilesExplorer}
                     />
-                ) : null}
+                ) : (
+                    <LazyAndroidSettingsPage
+                        onStorageStats={() => setShowStorageStats(true)}
+                        onSync={() => void handleManualSync()}
+                        isSyncing={isSyncing}
+                        onBackupLayout={() => {
+                            void backupFolderLayout()
+                                .then(() => toast.success('Folder layout saved to Saved Messages.'))
+                                .catch(error => toast.error(`Layout was not saved: ${String(error)}`));
+                        }}
+                        onRestoreLayout={() => {
+                            void restoreFolderLayout()
+                                .then(count => { void refreshFolders(); toast.success(`Folder layout restored for ${count} folders.`); })
+                                .catch(error => toast.error(`Layout was not restored: ${String(error)}`));
+                        }}
+                        onTrash={() => { setShowTrash(true); }}
+                        onVault={() => setShowVault(true)}
+                        onSignOut={() => void handleLogout()}
+                    />
+                )}
             </LazyAndroidShell>
         </Suspense>
     );

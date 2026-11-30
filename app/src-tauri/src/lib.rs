@@ -103,6 +103,7 @@ mod db_migrations;
 pub mod file_inventory;
 pub mod fmp4_remux;
 pub mod folder_layout;
+pub mod folder_layout_sync;
 pub mod jni_cache;
 mod local_cors;
 pub(crate) mod local_search;
@@ -1623,6 +1624,9 @@ pub fn run() {
             commands::cmd_close_archive_batch,
             commands::cmd_get_enriched_folders,
             commands::cmd_update_folder_order,
+            commands::cmd_backup_folder_layout,
+            commands::cmd_restore_folder_layout,
+            commands::cmd_auto_restore_folder_layout,
             commands::cmd_move_folder,
             commands::cmd_trash_folder,
             commands::cmd_list_trashed_folders,

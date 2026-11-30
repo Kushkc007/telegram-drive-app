@@ -1222,7 +1222,7 @@ fn disconnected_folder_stand_in(
 // Otherwise a scan taken before a create/delete can overwrite its confirmed result.
 static FOLDER_OPERATIONS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-async fn folder_client(
+pub(crate) async fn folder_client(
     state: &TelegramState,
     account: &crate::workspace::AccountGuard,
 ) -> Result<grammers_client::Client, String> {
@@ -3517,7 +3517,7 @@ async fn capture_transfer_account(
     Ok(account)
 }
 
-fn file_mutation_account(
+pub(crate) fn file_mutation_account(
     app: &tauri::AppHandle,
     expected: Option<&str>,
 ) -> Result<crate::workspace::AccountGuard, String> {

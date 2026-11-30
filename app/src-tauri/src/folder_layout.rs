@@ -20,29 +20,29 @@ const RECORD_KIND: &str = "folder_layout";
 const RECORD_ID: &str = "v1";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
-struct SavedLayout {
-    groups: Vec<SavedGroup>,
-    folders: Vec<SavedFolder>,
+pub(crate) struct SavedLayout {
+    pub(crate) groups: Vec<SavedGroup>,
+    pub(crate) folders: Vec<SavedFolder>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct SavedGroup {
-    id: i64,
-    name: String,
-    color_hex: Option<String>,
-    display_order: i64,
+pub(crate) struct SavedGroup {
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) color_hex: Option<String>,
+    pub(crate) display_order: i64,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct SavedFolder {
-    channel_id: i64,
-    name: String,
-    username: Option<String>,
-    is_public: bool,
-    display_order: i64,
-    group_id: Option<i64>,
+pub(crate) struct SavedFolder {
+    pub(crate) channel_id: i64,
+    pub(crate) name: String,
+    pub(crate) username: Option<String>,
+    pub(crate) is_public: bool,
+    pub(crate) display_order: i64,
+    pub(crate) group_id: Option<i64>,
     #[serde(default)]
-    parent_id: Option<i64>,
+    pub(crate) parent_id: Option<i64>,
 }
 
 fn text(error: impl std::fmt::Display) -> String {
@@ -62,7 +62,7 @@ fn write_marker(root: &Path, owner: i64) -> Result<(), String> {
     std::fs::rename(&staged, &path).map_err(text)
 }
 
-fn read_tables(connection: &Connection) -> Result<SavedLayout, String> {
+pub(crate) fn read_tables(connection: &Connection) -> Result<SavedLayout, String> {
     let mut layout = SavedLayout::default();
     let mut groups = connection
         .prepare("SELECT id, name, color_hex, display_order FROM groups ORDER BY id")
@@ -93,7 +93,7 @@ fn read_tables(connection: &Connection) -> Result<SavedLayout, String> {
 }
 
 /// Replace both tables in one transaction so they never hold a mixture.
-fn write_tables(connection: &Connection, layout: &SavedLayout) -> Result<(), String> {
+pub(crate) fn write_tables(connection: &Connection, layout: &SavedLayout) -> Result<(), String> {
     connection.execute("BEGIN IMMEDIATE").map_err(text)?;
     let result = (|| {
         connection
