@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, Suspense, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { load } from "@tauri-apps/plugin-store";
 import { AppProviders } from "./components/shared/AppProviders";
@@ -51,6 +51,8 @@ import { shouldShowSponsorContent } from "./services/supporterVisibility";
 type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "sponsor-check" | "ad-gateway";
 
 const AD_GATEWAY_PASSED_KEY = "ad_gateway_passed";
+/** Startup never waits longer than this for the entitlement read. */
+const SPONSOR_CHECK_TIMEOUT_MS = 8000;
 
 let languageApplyQueue: Promise<void> = Promise.resolve();
 
@@ -175,6 +177,16 @@ function AppContent() {
   // Resolve supporter access before deciding whether the one-time sponsor
   // gateway is eligible. This prevents any sponsor surface from flashing
   // while a lifetime entitlement or offline-grace token is still loading.
+  const resolveSponsorGate = useCallback(async (isCancelled: () => boolean) => {
+    try {
+      const store = await load("config.json");
+      const gatewayPassed = await store.get<boolean>(AD_GATEWAY_PASSED_KEY);
+      if (!isCancelled()) setAuthStatus(gatewayPassed ? "authenticated" : "ad-gateway");
+    } catch {
+      if (!isCancelled()) setAuthStatus("ad-gateway");
+    }
+  }, []);
+
   useEffect(() => {
     if ((authStatus !== "sponsor-check" && authStatus !== "ad-gateway") || supporterStatus.state === "loading") return;
     if (!shouldShowSponsorContent(supporterStatus)) {
@@ -184,19 +196,24 @@ function AppContent() {
     if (authStatus === "ad-gateway") return;
 
     let cancelled = false;
-    const finishSponsorCheck = async () => {
-      try {
-        const store = await load("config.json");
-        const gatewayPassed = await store.get<boolean>(AD_GATEWAY_PASSED_KEY);
-        if (!cancelled) setAuthStatus(gatewayPassed ? "authenticated" : "ad-gateway");
-      } catch {
-        if (!cancelled) setAuthStatus("ad-gateway");
-      }
-    };
-
-    void finishSponsorCheck();
+    void resolveSponsorGate(() => cancelled);
     return () => { cancelled = true; };
-  }, [authStatus, supporterStatus.ad_free, supporterStatus.state]);
+  }, [authStatus, supporterStatus.ad_free, supporterStatus.state, resolveSponsorGate]);
+
+  // A startup that cannot finish the entitlement read (for example a native
+  // read that never returns on a slow or locked device) must not strand the
+  // user on "Checking sponsor access": continue after a bounded wait and let
+  // any later entitlement result suppress sponsor surfaces as usual.
+  useEffect(() => {
+    if (authStatus !== "sponsor-check" || supporterStatus.state !== "loading") return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      console.warn("[Sponsor] Entitlement check did not finish; continuing after the startup wait.");
+      void resolveSponsorGate(() => cancelled);
+    }, SPONSOR_CHECK_TIMEOUT_MS);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [authStatus, supporterStatus.state, resolveSponsorGate]);
 
   // Show thank-you toast when user enters the app after clicking the ad
   useEffect(() => {
