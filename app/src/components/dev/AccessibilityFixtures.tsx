@@ -8,8 +8,6 @@ import { AuthWizard } from '../shared/AuthWizard';
 import { FileExplorer } from '../desktop/dashboard/FileExplorer';
 import { SettingsModal } from '../desktop/dashboard/SettingsModal';
 import { ShareDialog } from '../desktop/dashboard/ShareDialog';
-import { BottomNavBar } from '../mobile/BottomNavBar';
-import { MobileSupporterCard } from '../mobile/MobileSupporterCard';
 import type { TelegramFile, TelegramFolder } from '../../types';
 
 const file: TelegramFile = {
@@ -36,7 +34,6 @@ export default function AccessibilityFixtures() {
   useTvSpatialNavigation(fixture === 'tv');
   const [settingsOpen, setSettingsOpen] = useState(fixture !== 'tv' && fixture !== 'tv-control');
   const [dialogOpen, setDialogOpen] = useState(true);
-  const [mobileTab, setMobileTab] = useState<'files' | 'downloads' | 'settings'>('files');
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -102,16 +99,6 @@ export default function AccessibilityFixtures() {
       <main className="h-screen bg-app-canvas text-app-text">
         <h1 className="p-6 text-xl font-semibold">Sharing accessibility fixture</h1>
         {dialogOpen && <ShareDialog ownerId="fixture-owner" file={file} folders={[folder]} activeFolderId={folder.id} onClose={() => setDialogOpen(false)} />}
-      </main>
-    );
-  }
-
-  if (fixture === 'mobile') {
-    return (
-      <main className="min-h-screen bg-telegram-bg p-4 pb-32 text-telegram-text">
-        <h1 className="mb-4 text-lg font-semibold">Mobile settings</h1>
-        <MobileSupporterCard />
-        <BottomNavBar activeTab={mobileTab} setActiveTab={setMobileTab} isAndroid />
       </main>
     );
   }

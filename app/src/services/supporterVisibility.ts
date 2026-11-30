@@ -1,4 +1,3 @@
-import { isAndroidPlatform } from '../utils/platform';
 
 export const SUPPORTER_PROMPT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1_000;
 export const SPONSOR_AD_INTERVAL_MS = 15 * 60 * 1_000;
@@ -19,7 +18,7 @@ export function shouldShowSponsorContent(status: SupporterVisibilityStatus): boo
   // Android WebView shows as a blank black screen, and the supporter service is
   // not available in side-loaded builds. Lifetime supporters stay ad-free and
   // everyone else simply gets no sponsor surface there.
-  if (isAndroidPlatform) return false;
+  if (false) return false;
   return status.state !== 'loading' && !status.ad_free;
 }
 

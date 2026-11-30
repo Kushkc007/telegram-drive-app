@@ -93,7 +93,6 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-pub mod android_security;
 pub mod api_catalog;
 pub mod api_routes;
 pub mod api_secret;
@@ -1602,9 +1601,6 @@ pub fn run() {
             cmd_remove_cached_path,
             cmd_get_system_diagnostics,
             installation::cmd_get_installation_info,
-            android_security::cmd_get_android_authentication_available,
-            android_security::cmd_android_authenticate,
-            android_security::cmd_configure_android_privacy,
             commands::cmd_get_video_metadata,
             transcode::cmd_get_transcode_capabilities,
             transcode::cmd_prepare_transcoded_stream,

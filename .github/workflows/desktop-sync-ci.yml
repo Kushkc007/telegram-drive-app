@@ -6,12 +6,10 @@ on:
       - "app/**"
       - "scripts/check-test-policy.cjs"
       - "scripts/check-app-security.cjs"
-      - "scripts/check-android-publication.cjs"
       - "scripts/*smoke*"
       - "scripts/e2e/packaged-startup.e2e.cjs"
       - "scripts/e2e/fixtures/startup-smoke-app.cjs"
       - "scripts/e2e/fixtures/startup-profile-lock.ps1"
-      - "dependency-policy/android-publication-review.json"
       - ".github/workflows/desktop-sync-ci.yml"
       - ".github/workflows/release.yml"
   push:
@@ -20,12 +18,10 @@ on:
       - "app/**"
       - "scripts/check-test-policy.cjs"
       - "scripts/check-app-security.cjs"
-      - "scripts/check-android-publication.cjs"
       - "scripts/*smoke*"
       - "scripts/e2e/packaged-startup.e2e.cjs"
       - "scripts/e2e/fixtures/startup-smoke-app.cjs"
       - "scripts/e2e/fixtures/startup-profile-lock.ps1"
-      - "dependency-policy/android-publication-review.json"
       - ".github/workflows/desktop-sync-ci.yml"
       - ".github/workflows/release.yml"
   workflow_dispatch:
@@ -129,7 +125,6 @@ jobs:
           node scripts/check-rust-formatting.cjs
           node scripts/check-test-policy.cjs
           node scripts/check-app-security.cjs
-          node scripts/check-android-publication.cjs --tracked-only
 
       - name: Build frontend
         working-directory: app

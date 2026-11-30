@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {Toaster} from 'sonner';
 import { SupporterOfferDialog } from '../shared/SupporterOfferDialog';
 import { SettingsModal } from '../desktop/dashboard/SettingsModal';
-import { MobileSupporterCard } from '../mobile/MobileSupporterCard';
 import i18n, { ensureLanguageResource } from '../../i18n';
 import { getLanguageInfo } from '../../i18n/languages';
 
@@ -29,7 +28,7 @@ export function SupporterBrowserFixture() {
       <Toaster theme="dark" position="bottom-center" />
       <h1 className="sr-only">Supporter presentation fixture</h1>
       {offer && <SupporterOfferDialog trigger="weekly" onClose={() => setOffer(false)} onOpenSupporter={() => { setOffer(false); setDetails(true); }} />}
-      {details && (params.get('purchase')==='mobile' ? <MobileSupporterCard /> : <SettingsModal ownerId={null} isOpen initialTab="license" focusSupporter onClose={() => setDetails(false)} />)}
+      {details && (<SettingsModal ownerId={null} isOpen initialTab="license" focusSupporter onClose={() => setDetails(false)} />)}
     </main>
   );
 }

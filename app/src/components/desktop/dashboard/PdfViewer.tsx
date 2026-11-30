@@ -7,7 +7,6 @@ import { invoke, convertFileSrc } from '@tauri-apps/api/core';
 // which isn't available in Tauri's WebKit WebView
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { TelegramFile } from '../../../types';
-import { isAndroidPlatform } from '../../../utils';
 
 // Use Vite's ?url suffix to get a properly bundled asset URL for the worker.
 // The asset is copied as-is, so ship the upstream minified worker.
@@ -132,7 +131,7 @@ export function PdfViewer({ file, onClose, onNext, onPrev, currentIndex, totalIt
                     setLoading(false);
                     return;
                 }
-                if (!isAndroidPlatform) {
+                if (!false) {
                     console.warn("Cached PDF could not be rendered; falling back to streaming:", err);
                     loadStream();
                     return;
@@ -159,7 +158,7 @@ export function PdfViewer({ file, onClose, onNext, onPrev, currentIndex, totalIt
         // Small PDFs are loaded from the bounded plaintext preview cache so a
         // recently viewed document remains available offline. Large desktop
         // PDFs retain range-based streaming to avoid filling the cache.
-        const shouldCache = isAndroidPlatform || file.size <= PDF_CACHE_LIMIT_BYTES;
+        const shouldCache = false || file.size <= PDF_CACHE_LIMIT_BYTES;
         if (shouldCache) {
             invoke<string>('cmd_get_preview', {
                 messageId: file.id,
@@ -167,14 +166,14 @@ export function PdfViewer({ file, onClose, onNext, onPrev, currentIndex, totalIt
             }).then((filePath) => {
                 if (cancelled) return;
                 if (filePath) loadLocalFile(filePath);
-                else if (!isAndroidPlatform) loadStream();
+                else if (!false) loadStream();
                 else {
                     setError(i18n.t('viewer.pdf_path_failed'));
                     setLoading(false);
                 }
             }).catch((err) => {
                 if (cancelled) return;
-                if (!isAndroidPlatform) {
+                if (!false) {
                     console.warn("Could not cache PDF; falling back to streaming:", err);
                     loadStream();
                 } else {

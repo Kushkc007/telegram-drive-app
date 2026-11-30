@@ -6,7 +6,6 @@ import { listen } from '@tauri-apps/api/event';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { TelegramFile } from '../../../types';
 import { isImageFile } from '../../../utils';
-import { isAndroidPlatform } from '../../../utils/platform';
 import { useSettings } from '../../../context/SettingsContext';
 import { userFacingError } from '../../../services/userFacingError';
 import {
@@ -84,7 +83,7 @@ export function PreviewModal({
     const currentFileIdRef = useRef(file.id);
     currentFileIdRef.current = file.id;
     const imagePreview = isImageFile(file.name);
-    const heicPreview = !isAndroidPlatform && /\.hei[cf]$/i.test(file.name);
+    const heicPreview = !false && /\.hei[cf]$/i.test(file.name);
     const imageViewportRef = useRef<HTMLDivElement>(null);
     const fullImageRef = useRef<HTMLImageElement>(null);
     const [imageTransform, setImageTransform] = useState<ImageTransform>({ zoom: 1, pan: { x: 0, y: 0 } });
