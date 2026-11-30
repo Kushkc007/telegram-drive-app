@@ -31,10 +31,10 @@ mkdir -p src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a
 cp "$SO" src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a/libapp_lib.so
 ls -lh src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a/libapp_lib.so
 
-echo "== gradle assembleArm64Debug =="
+echo "== gradle assembleArm64Release =="
 cd src-tauri/gen/android
-./gradlew assembleArm64Debug --console=plain
+./gradlew assembleArm64Release --console=plain
 
-APK="app/build/outputs/apk/arm64/debug/app-arm64-debug.apk"
+APK="app/build/outputs/apk/arm64/release/app-arm64-release.apk"
 ls -lh "$APK"
 echo "APK_PATH=$APK"

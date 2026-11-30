@@ -18,8 +18,10 @@ jobs:
         include:
           - target: aarch64-apple-darwin
             label: apple-silicon
+            archive: zip
           - target: x86_64-apple-darwin
             label: intel
+            archive: tar.gz
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -38,12 +40,26 @@ jobs:
       - name: Build macOS bundle
         working-directory: app
         run: npm run tauri build -- --target ${{ matrix.target }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
-      - name: Show produced bundles
+      # A zipped or tarred .app keeps its bundle structure (and symlinks) intact,
+      # so it can be moved into /Applications without mounting a disk image.
+      - name: Package the app bundle
         working-directory: app
-        run: ls -la "src-tauri/target/${{ matrix.target }}/release/bundle/dmg" || true
+        run: |
+          set -euo pipefail
+          bundle_dir="src-tauri/target/${{ matrix.target }}/release/bundle/macos"
+          app_path="$bundle_dir/Telegram Drive.app"
+          out="src-tauri/target/${{ matrix.target }}/release/bundle/archive"
+          test -d "$app_path"
+          mkdir -p "$out"
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            ditto -c -k --sequesterRsrc --keepParent "$app_path" "$out/TelegramDrive-4.2.0-MAC-${{ matrix.label }}.zip"
+          else
+            tar -czf "$out/TelegramDrive-4.2.0-MAC-${{ matrix.label }}.tar.gz" -C "$bundle_dir" "Telegram Drive.app"
+          fi
+          ls -lh "$out"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: telegram-drive-macos-${{ matrix.label }}
-          path: app/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+          path: app/src-tauri/target/${{ matrix.target }}/release/bundle/archive/*
           if-no-files-found: error
           retention-days: 7

@@ -66,3 +66,7 @@ screenshots/live/
 
 # Local installers produced by desktop/Android release builds
 RELEASE-BUILDS/
+
+# Local design/report artefacts (never published)
+artifacts/
+app/build-apk.log

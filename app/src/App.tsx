@@ -52,7 +52,7 @@ type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "sponsor-che
 
 const AD_GATEWAY_PASSED_KEY = "ad_gateway_passed";
 /** Startup never waits longer than this for the entitlement read. */
-const SPONSOR_CHECK_TIMEOUT_MS = 8000;
+const SPONSOR_CHECK_TIMEOUT_MS = 2500;
 
 let languageApplyQueue: Promise<void> = Promise.resolve();
 
