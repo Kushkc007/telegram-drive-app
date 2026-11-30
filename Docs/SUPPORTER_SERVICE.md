@@ -5,7 +5,7 @@ The supporter feature in supported desktop and Android builds is backed by a Clo
 > [!IMPORTANT]
 > The $5 one-time lifetime ad-free promise is a protected compatibility contract. Before changing this service, entitlement handling, advertisement visibility, secure storage, or release configuration, read [the supporter license invariants](SUPPORTER_LICENSE_INVARIANTS.md). Existing purchasers must retain their entitlement across updates and must never be required to pay again because of a refactor, refresh, outage, or backup failure.
 
-For the source revision, required migrations and production deployment evidence, see the [Worker release record](Docs/SUPPORTER_WORKER_RELEASE.md).
+For the source revision, required migrations and production deployment evidence, see the [Worker release record](SUPPORTER_WORKER_RELEASE.md).
 
 ## Security and privacy model
 

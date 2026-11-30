@@ -222,7 +222,7 @@ Verify provenance with the expected repository and inspect the reported workflow
 gh attestation verify ./DOWNLOADED_ARTIFACT --repo caamer20/Telegram-Drive
 ```
 
-Do not install if verification fails or identifies an unexpected producer. Source and Arch runtime SBOMs and Sigstore bundles accompany the release. See [download verification](Docs/RELEASE_NOTES_TEMPLATE.md).
+Do not install if verification fails or identifies an unexpected producer. Source and Arch runtime SBOMs and Sigstore bundles accompany the release. See [download verification](RELEASE_NOTES_TEMPLATE.md).
 
 ## [3.9.8] - 2026-09-29
 

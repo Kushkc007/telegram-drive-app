@@ -468,7 +468,7 @@ test('release preflight checks local inputs and exactly one read-only health req
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, name), destination);
   }
-  fs.writeFileSync(path.join(draft, 'CHANGELOG.md'), '## [Unreleased]\n\nExplicit draft fixture.\n');
+  fs.writeFileSync(path.join(draft, 'Docs/CHANGELOG.md'), '## [Unreleased]\n\nExplicit draft fixture.\n');
   const strict = await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [path.join(draft, 'scripts/release-preflight.cjs'), '--skip-network'], {
       cwd: draft, env: { ...process.env, SUPPORTER_SERVICE_URL: '', TELEGRAM_DRIVE_SUPPORTER_SERVICE_URL: '',
@@ -487,7 +487,7 @@ test('desktop release tag policy keeps rehearsal releases off latest and validat
   fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ version: '4.0.0' }));
   fs.writeFileSync(path.join(app, 'src-tauri/Cargo.toml'), '[package]\nname="app"\nversion="4.0.0"\n');
   fs.writeFileSync(path.join(app, 'src-tauri/tauri.conf.json'), JSON.stringify({ version: '4.0.0' }));
-  const changelog = path.join(directory, 'CHANGELOG.md');
+  const changelog = path.join(directory, 'Docs/CHANGELOG.md');
   fs.writeFileSync(changelog, '## [4.0.0] - 2026-10-02\n\nReviewed release body.\n\n## [3.9.8]\n\nOld body.\n');
   const body = path.join(directory, 'body.md');
   for (const tag of ['v4.0.0', 'v4.0.0-rc.1']) {

@@ -20,7 +20,7 @@ Organize, transfer, preview, stream, sync, and share the files you keep in Saved
 [![oosmetrics](https://api.oosmetrics.com/api/v1/badge/achievement/029fb97b-a54a-4566-a1eb-aa1a5039065d.svg)](https://oosmetrics.com/repo/caamer20/Telegram-Drive)
 [![oosmetrics](https://api.oosmetrics.com/api/v1/badge/achievement/2aa6f3f9-fd8a-4523-bd73-6625ee6a948a.svg)](https://oosmetrics.com/repo/caamer20/Telegram-Drive)
 
-[Download for desktop](https://github.com/Kushkc007/telegram-drive-app/releases/latest) · [Product website](https://telegram-drive.com/) · [Changelog](CHANGELOG.md)
+[Download for desktop](https://github.com/Kushkc007/telegram-drive-app/releases/latest) · [Product website](https://telegram-drive.com/) · [Changelog](Docs/CHANGELOG.md)
 
 </div>
 
@@ -185,7 +185,7 @@ Safety behavior includes:
 - Vault-aware queue pauses for encrypted mappings.
 - A 50,000 file-bearing-message safety ceiling per mapped channel.
 
-Folder Sync is disabled until enabled in **Settings → Folder Sync**. Read the [Folder Sync guide](SYNC_GUIDE.md) before mapping an important directory, and keep a separate tested backup.
+Folder Sync is disabled until enabled in **Settings → Folder Sync**. Read the [Folder Sync guide](Docs/SYNC_GUIDE.md) before mapping an important directory, and keep a separate tested backup.
 
 ## Optional client-side encryption (beta, format frozen)
 
@@ -232,7 +232,7 @@ TDENC2-protected audio, video, and PDF content can stream in supported in-app vi
 - Proxy credentials use the operating system's secure credential manager.
 - Optional supporter verification receives no Telegram credentials or file activity and does not create a purchaser email profile.
 
-Read the complete [Privacy Policy](PRIVACY.md), [WebDAV guide](WEBDAV_GUIDE.md), and [REST API reference](REST_API_Documentation.md).
+Read the complete [Privacy Policy](Docs/PRIVACY.md), [WebDAV guide](Docs/WEBDAV_GUIDE.md), and [REST API reference](Docs/REST_API_Documentation.md).
 
 ## Languages
 
@@ -259,7 +259,7 @@ Locale selection and formatting are production-supported. Authentication, encryp
 - Payment does not create a Telegram Drive account or purchaser email profile.
 
 > [!WARNING]
-> Save the recovery code shown after activation. Payment alone does not bypass verification. Refunds are not automatic or guaranteed except where required by law. A refund, payment reversal, chargeback, or upheld dispute revokes the associated ad-free entitlement. Read the [Supporter Terms](SUPPORTER_TERMS.md) before paying.
+> Save the recovery code shown after activation. Payment alone does not bypass verification. Refunds are not automatic or guaranteed except where required by law. A refund, payment reversal, chargeback, or upheld dispute revokes the associated ad-free entitlement. Read the [Supporter Terms](Docs/SUPPORTER_TERMS.md) before paying.
 
 ## Local REST API and WebDAV
 
@@ -270,7 +270,7 @@ Both integrations are desktop-only, disabled by default, and loopback-only.
 | **REST API** | `http://127.0.0.1:8550/api/v1` | `X-API-Key` header | File/folder operations, bulk actions, storage data, thumbnails, and media metadata |
 | **WebDAV** | `http://127.0.0.1:8551/dav/<private-token>/` | One-time capability URL | Read-only by default; writes require explicit opt-in |
 
-Do not expose these ports to a LAN or the internet. See the [REST API endpoint reference](REST_API_Documentation.md) and [WebDAV guide](WEBDAV_GUIDE.md) for setup, security behavior, examples, and limitations.
+Do not expose these ports to a LAN or the internet. See the [REST API endpoint reference](Docs/REST_API_Documentation.md) and [WebDAV guide](Docs/WEBDAV_GUIDE.md) for setup, security behavior, examples, and limitations.
 
 ## Documentation
 
@@ -278,25 +278,25 @@ Do not expose these ports to a LAN or the internet. See the [REST API endpoint r
 
 | Document | Purpose |
 | --- | --- |
-| [Changelog](CHANGELOG.md) | Release notes, compatibility information, and upgrade history |
-| [Privacy Policy](PRIVACY.md) | Local data, Telegram data flow, crash reporting, sponsors, sharing, and supporter privacy |
+| [Changelog](Docs/CHANGELOG.md) | Release notes, compatibility information, and upgrade history |
+| [Privacy Policy](Docs/PRIVACY.md) | Local data, Telegram data flow, crash reporting, sponsors, sharing, and supporter privacy |
 | [Incident and release recovery](Docs/INCIDENT_AND_RELEASE_RECOVERY.md) | Operational owners, containment, safe recovery and evidence for resuming release |
 | [Portable organization backup design](Docs/WORKSPACE_PORTABILITY.md) | Proposed encrypted format, merge preview and backward-compatible restore acceptance |
-| [Security Policy](SECURITY.md) | Private vulnerability reporting, redaction guidance, and responsible testing boundaries |
-| [Folder Sync guide](SYNC_GUIDE.md) | Sync safety model, limits, conflict resolution, and integration behavior |
-| [WebDAV guide](WEBDAV_GUIDE.md) | Setup instructions for macOS, Windows, and Linux clients |
-| [REST API reference](REST_API_Documentation.md) | Authentication, endpoints, request examples, and error responses |
+| [Security Policy](Docs/SECURITY.md) | Private vulnerability reporting, redaction guidance, and responsible testing boundaries |
+| [Folder Sync guide](Docs/SYNC_GUIDE.md) | Sync safety model, limits, conflict resolution, and integration behavior |
+| [WebDAV guide](Docs/WEBDAV_GUIDE.md) | Setup instructions for macOS, Windows, and Linux clients |
+| [REST API reference](Docs/REST_API_Documentation.md) | Authentication, endpoints, request examples, and error responses |
 | [Linux packaging guide](Docs/LINUX_PACKAGING.md) | Linux formats, Arch installation, rendering safe mode, diagnostics, and release safeguards |
 | [Linux/Arch implementation plan](Docs/LINUX_ARCH_IMPLEMENTATION_PLAN.md) | Design decisions, compatibility rules, release gates, acceptance matrix, and rollback |
-| [Supporter Terms](SUPPORTER_TERMS.md) | Activation, recovery, device allowance, refunds, availability, and privacy |
+| [Supporter Terms](Docs/SUPPORTER_TERMS.md) | Activation, recovery, device allowance, refunds, availability, and privacy |
 
 ### Maintainer and release documentation
 
 | Document | Purpose |
 | --- | --- |
-| [Supporter license invariants](SUPPORTER_LICENSE_INVARIANTS.md) | Protected $5 lifetime-license compatibility contract and required verification |
-| [Supporter service operations](SUPPORTER_SERVICE.md) | Worker, PayPal, D1, secure configuration, and release checks |
-| [Supporter backup and recovery](SUPPORTER_BACKUP_RECOVERY.md) | D1 backup provisioning, restore drills, and production recovery |
+| [Supporter license invariants](Docs/SUPPORTER_LICENSE_INVARIANTS.md) | Protected $5 lifetime-license compatibility contract and required verification |
+| [Supporter service operations](Docs/SUPPORTER_SERVICE.md) | Worker, PayPal, D1, secure configuration, and release checks |
+| [Supporter backup and recovery](Docs/SUPPORTER_BACKUP_RECOVERY.md) | D1 backup provisioning, restore drills, and production recovery |
 | [Desktop code signing](Docs/CODE_SIGNING.md) | macOS notarization and Windows Authenticode settings, and first-signed-release acceptance |
 
 ## Build from source
@@ -355,7 +355,7 @@ cargo clippy --locked --features native-e2e --lib --all-targets -- -D warnings
 cargo test --locked --features native-e2e --test native_e2e
 ```
 
-`node scripts/run-e2e.cjs` from the repository root runs every host suite. See [TESTING.md](TESTING.md) for what each suite covers and what still needs installed-app or device acceptance.
+`node scripts/run-e2e.cjs` from the repository root runs every host suite. See [Docs/TESTING.md](Docs/TESTING.md) for what each suite covers and what still needs installed-app or device acceptance.
 
 The application is built with Tauri 2, Rust, React 19, TypeScript, Tailwind CSS 4, TanStack Query/Virtual, SQLite, Tokio, Actix Web, Grammers, PDF.js, HLS.js, and MP4Box.
 
@@ -364,7 +364,7 @@ The application is built with Tauri 2, Rust, React 19, TypeScript, Tailwind CSS 
 - Report reproducible, non-sensitive problems through [GitHub Issues](https://github.com/caamer20/Telegram-Drive/issues).
 - Use [GitHub Discussions](https://github.com/caamer20/Telegram-Drive/discussions) for questions, ideas, and general feedback.
 - Never include Telegram credentials, session data, payment identifiers, recovery codes, encryption keys, private filenames, or file contents in a public report.
-- For a sensitive security report, follow the private-disclosure guidance in the [Security Policy](SECURITY.md).
+- For a sensitive security report, follow the private-disclosure guidance in the [Security Policy](Docs/SECURITY.md).
 
 Direct cryptocurrency tips help support development but **do not** activate the lifetime ad-free entitlement:
 

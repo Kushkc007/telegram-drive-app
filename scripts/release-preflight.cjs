@@ -34,7 +34,7 @@ async function main() {
   const lockedApp = read('app/src-tauri/Cargo.lock').match(/\[\[package\]\]\nname = "app"\nversion = "([^"]+)"/)?.[1];
   if (lockedApp !== version) throw new Error('Cargo lockfile application version disagrees');
   if (json('app/package-lock.json').version !== version || json('app/package-lock.json').packages[''].version !== version) throw new Error('npm lockfile version disagrees');
-  const heading = read('CHANGELOG.md').match(/^## \[([^\]]+)\]/m)?.[1];
+  const heading = read('Docs/CHANGELOG.md').match(/^## \[([^\]]+)\]/m)?.[1];
   if (heading !== version && !(options.unreleased && heading === 'Unreleased')) throw new Error(`First changelog heading must be ${version}; use --allow-unreleased only for local readiness`);
   const links = [...read('README.md').matchAll(/releases\/download\/v([^/]+)\//g)].map(match => match[1]);
   if (!links.length || links.some(value => value !== version)) throw new Error('README desktop download links disagree with application version');

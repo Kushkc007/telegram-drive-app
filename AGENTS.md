@@ -2,7 +2,7 @@
 
 ## Behavioral tests are end-to-end only
 
-Use end-to-end regression tests for future work. Do not add or restore unit-test suites, Vitest, Testing Library, or inline Rust test modules. `npm test` and `test:e2e` in each JavaScript project run the same E2E suite; native journeys run through the dedicated `native_e2e` target. See [TESTING.md](TESTING.md) for commands and coverage boundaries.
+Use end-to-end regression tests for future work. Do not add or restore unit-test suites, Vitest, Testing Library, or inline Rust test modules. `npm test` and `test:e2e` in each JavaScript project run the same E2E suite; native journeys run through the dedicated `native_e2e` target. See [Docs/TESTING.md](Docs/TESTING.md) for commands and coverage boundaries.
 
 Exercise user-visible browser journeys, native child-process/HTTP/storage lifecycles, or Worker HTTP requests with local D1. Test through application boundaries; renaming an isolated function test to E2E does not meet this policy. External Telegram/PayPal boundaries may use controlled fixtures, but describe that limitation and keep required real-device/sandbox release acceptance.
 
@@ -12,7 +12,7 @@ Run `node scripts/check-test-policy.cjs` before handing off testing changes. Nev
 
 ## $5 lifetime supporter license is a protected compatibility contract
 
-Before changing payments, supporter entitlements, advertisements, release configuration, secure credential storage, or the supporter Cloudflare Worker, read [SUPPORTER_LICENSE_INVARIANTS.md](SUPPORTER_LICENSE_INVARIANTS.md) and [SUPPORTER_SERVICE.md](SUPPORTER_SERVICE.md).
+Before changing payments, supporter entitlements, advertisements, release configuration, secure credential storage, or the supporter Cloudflare Worker, read [Docs/SUPPORTER_LICENSE_INVARIANTS.md](Docs/SUPPORTER_LICENSE_INVARIANTS.md) and [Docs/SUPPORTER_SERVICE.md](Docs/SUPPORTER_SERVICE.md).
 
 Do not weaken or silently change the established supporter promise:
 
@@ -26,4 +26,4 @@ Do not weaken or silently change the established supporter promise:
 
 Pricing, entitlement rights, device limits, signing-key strategy, stable credential identifiers, token compatibility, revocation policy, or recovery behavior may change only with the repository owner's explicit approval and a reviewed migration plan for existing purchasers. Never rotate the supporter signing key or stable secure-storage identifiers as an incidental refactor.
 
-Any in-scope change must preserve the automated checks listed in `SUPPORTER_LICENSE_INVARIANTS.md`. A live PayPal transaction, production deployment, signing-key rotation, entitlement revocation, or production D1 mutation requires explicit authorization; do not infer it from a general implementation request.
+Any in-scope change must preserve the automated checks listed in `Docs/SUPPORTER_LICENSE_INVARIANTS.md`. A live PayPal transaction, production deployment, signing-key rotation, entitlement revocation, or production D1 mutation requires explicit authorization; do not infer it from a general implementation request.

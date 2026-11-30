@@ -142,7 +142,7 @@ jobs:
       - name: Validate tag policy and extract reviewed release notes
         id: release-policy
         run: |
-          node scripts/release-tag-policy.cjs --tag "$GITHUB_REF_NAME" --app-root app --changelog CHANGELOG.md --body-output release-body.md > release-policy.json
+          node scripts/release-tag-policy.cjs --tag "$GITHUB_REF_NAME" --app-root app --changelog Docs/CHANGELOG.md --body-output release-body.md > release-policy.json
           node -e 'const fs=require("node:fs");const policy=JSON.parse(fs.readFileSync("release-policy.json","utf8"));fs.appendFileSync(process.env.GITHUB_OUTPUT,`prerelease=${policy.prerelease}\n`);'
           cat >> release-body.md <<'NOTES'
 
